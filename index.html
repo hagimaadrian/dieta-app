@@ -116,7 +116,8 @@ function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)|
 function incarca(){google.script.run.withSuccessHandler(function(d){ls('cacheD',{t:Date.now(),d:d});D=d;D.azi=fz(new Date());ziSel=ziSel||(zi(d.azi)||!d.zile.length?d.azi:d.zile[0].zi);document.getElementById('sub').textContent='Faza: '+d.faza+(d.pauza?' · pe pauza':'');arata()}).withFailureHandler(function(e){if(D){arataStare();return}document.getElementById('m').innerHTML='<div class="load">Eroare: '+esc(e.message)+'</div>'}).appDate(K)}
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.t;document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});arata();window.scrollTo(0,0)}});
 function arata(){var m=document.getElementById('m');if(!D)return;
-if(tab==='cump')m.innerHTML=vCump();else if(tab==='mic')m.innerHTML=vMic();else if(tab==='ret')m.innerHTML=vRet();else if(tab==='plan')m.innerHTML=vPlan();else m.innerHTML=vAzi();}
+if(tab==='cump')m.innerHTML=vCump();else if(tab==='mic')m.innerHTML=vMic();else if(tab==='ret')m.innerHTML=vRet();else if(tab==='plan')m.innerHTML=vPlan();else m.innerHTML=vAzi();
+m.querySelectorAll('.chips').forEach(function(c){var b=c.querySelector('button.on');if(b)c.scrollLeft=b.offsetLeft-c.offsetLeft-(c.clientWidth-b.offsetWidth)/2})}
 /* ---- invata ---- */
 function fara(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function card(r,sare){if(!r||!D.invata)return null;var t=fara(r.nume+' '+r.ingr+' '+r.mod);var p=D.invata.filter(function(c){return c.k.some(function(k){return k&&t.indexOf(k)>-1})});
