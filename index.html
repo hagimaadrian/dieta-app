@@ -151,8 +151,10 @@ h+='<div class="cat">'+eti(a)+'</div>';
 if(!z){h+='<div class="card muted">Ziua nu e in meniul curent.</div>';}
 else{h+=masa('Mic dejun',z.mic,false)+masa('Pranz',z.pranz,z.pranzRest)+masa('Cina',z.cina,z.cinaRest)+(z.desert?masa('Desert',z.desert,false):'');
 var rc=ret(z.pranz)||ret(z.cina);h+=vCard(card(rc,0))}
-if(dw===2||dw===6){var dela=dw===2?add(a,1):a,pana=add(a,3);
-h+='<div class="card"><h3>Zi de gatit</h3><div class="muted">Pentru '+eti(dela)+' - '+eti(pana)+'</div><p><button class="btn full" onclick="plan(\''+dela+'\',\''+pana+'\')">Arata ce am de facut</button></p><div id="plan"></div></div>';}
+if(dw===2){var dela=add(a,1),pana=add(a,7);
+h+='<div class="card"><h3>Zi de gatit</h3><div class="muted">Gatesti pentru '+eti(dela)+' - '+eti(pana)+'. Ce se congeleaza gatesti de tot; pentru retetele de sambata doar pregatesti (tai, fierbi, inmoi).</div><p><button class="btn full" onclick="plan(\''+dela+'\',\''+pana+'\',\'\')">Arata ce am de facut</button></p><div id="plan"></div></div>';}
+if(dw===6){var dela=add(a,-3),pana=add(a,3);
+h+='<div class="card"><h3>Sambata: termini ce nu se congeleaza</h3><div class="muted">Pentru '+eti(a)+' - '+eti(pana)+'. Pregatirea ai facut-o marti; azi doar cuptor / tigaie.</div><p><button class="btn full" onclick="plan(\''+dela+'\',\''+pana+'\',\'Sambata\')">Arata ce am de facut</button></p><div id="plan"></div></div>';}
 if(!D.pauza)h+='<p style="text-align:center"><button class="btn" onclick="pauza(true)">Sunt plecat: pune meniul pe pauza</button></p>';
 return h}
 function masa(t,n,rest){if(!n)return '<div class="card"><h3>'+t+'</h3><span class="muted">-</span></div>';
@@ -162,12 +164,13 @@ var h='<div class="card"><h3>'+t+'</h3><div>'+esc(n)+(rest?' <span class="tag">d
 if(r)h+='<div class="muted">'+r.kcal+' kcal · '+r.p+' g proteine'+(r.portii>1?' · reteta e pentru '+r.portii+' portii':'')+'</div>';
 if(r)h+='<p><button class="btn" onclick="tog(\''+id+'\')">'+(deschis[id]?'Ascunde':'Ingrediente'+(r.tip!=='Mic dejun'?' si preparare':''))+'</button> '+(r.tip!=='Mic dejun'&&!rest?btnVoce(r):'')+'</p>'+(deschis[id]?ingr(r)+(r.tip!=='Mic dejun'&&r.mod?'<div class="mod">'+esc(r.mod)+'</div>':''):'');
 return h+'</div>'}
-function plan(dela,pana){var el=document.getElementById('plan');el.innerHTML='<div class="load">Se calculeaza...</div>';
+function plan(dela,pana,mod){var el=document.getElementById('plan');el.innerHTML='<div class="load">Se calculeaza...</div>';
 google.script.run.withSuccessHandler(function(p){var h='';var rets={};
 p.randuri.forEach(function(r){if(r[0]&&!r[2]&&!r[3]){h+='<div class="cat">'+esc(r[0])+'</div>'}else{h+='<div class="row"><span>'+esc(r[0])+(r[1]?' <small>('+esc(r[1])+' min)</small>':'')+'<br><small>'+esc(r[4])+'</small></span><span class="q">'+esc(r[2])+' '+esc(r[3])+'</span></div>';String(r[4]).split(', ').forEach(function(x){if(x)rets[x]=1})}});
 var nume=Object.keys(rets);
 if(nume.length){h+='<div class="cat">Retetele de facut</div>';nume.forEach(function(n){var r=ret(n);if(!r)return;h+='<div class="card"><h3>'+esc(n)+'</h3><p>'+btnVoce(r)+'</p>'+ingr(r)+(r.mod?'<div class="mod">'+esc(r.mod)+'</div>':'')+'</div>'})}
-el.innerHTML=h||'<div class="muted">Nimic de gatit.</div>'}).appPlanGatit(K,dela,pana)}
+if(p.caserole&&p.caserole.length&&mod!=='Sambata'){h+='<div class="cat">Caserolele: unde le pui</div><div class="card">';p.caserole.forEach(function(c){h+='<div class="row"><span>'+esc(c[0])+' '+esc(c[1])+'<br><small>'+esc(c[2])+'</small></span><span class="q" style="white-space:normal;text-align:right;max-width:45%">'+esc(String(c[3]).split(' (')[0])+'</span></div>'});h+='</div>'}
+el.innerHTML=h||'<div class="muted">Nimic de gatit.</div>'}).withFailureHandler(function(e){el.innerHTML='<div class="muted">'+(navigator.onLine?esc(e.message):'Planul se calculeaza in tabel, are nevoie de internet.')+'</div>'}).appPlanGatit(K,dela,pana,mod||'')}
 /* ---- CUMPARATURI ---- */
 function vCump(){var c=D.cumparaturi;var h='<div class="card"><div>'+esc(c.titlu)+'</div><div class="muted">Bifeaza ce ai deja. Ce ramane nebifat comanzi de la Auchan.</div><p><button class="btn" onclick="debif()">Debifeaza tot</button> <button class="btn" onclick="incarca()">Reincarca</button></p></div>';
 var nebif=c.lista.filter(function(x){return !x.am}).length;h+='<div class="cat">De cumparat: '+nebif+' din '+c.lista.length+'</div><div class="card">';
