@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dieta"><meta name="theme-color" content="#f6f5f2">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><title>Dieta</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1f2328;--muted:#6b6f76;--acc:#2f6f4f;--line:#e6e3dc;--warn:#9a5b00}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:76px}
+header{position:sticky;top:0;background:var(--bg);padding:14px 16px 8px;z-index:2}
+h1{font-size:22px;margin:0}small,.muted{color:var(--muted)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:3}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--muted)}
+nav button.on{color:var(--acc);font-weight:600}
+main{padding:0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.card h3{margin:0 0 4px;font-size:16px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row input{width:22px;height:22px;accent-color:var(--acc)}
+.row .q{margin-left:auto;white-space:nowrap;color:var(--muted)}
+.done{color:var(--muted);text-decoration:line-through}
+.cat{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:14px 4px 0}
+.btn{display:inline-block;border:1px solid var(--acc);color:var(--acc);background:#fff;border-radius:8px;padding:7px 12px;font-size:14px;margin:2px 0}
+.btn.full{background:var(--acc);color:#fff}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#eef3ef;color:var(--acc);margin-right:4px}
+ul.ing{margin:6px 0 0;padding-left:18px}ul.ing li{margin:2px 0}
+.mod{white-space:pre-wrap;margin-top:8px}
+input[type=search],input[type=date]{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 12px;white-space:nowrap;font-size:14px}
+.chips button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.load{padding:40px;text-align:center;color:var(--muted)}
+.pauza{background:#fff7e6;border-color:#f0d9a8}
+.invata{background:#f1f6f3}
+.invata h3:before{content:"\1F4A1  "}
+#voce{position:fixed;inset:0;background:var(--bg);z-index:9;display:none;flex-direction:column;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#voce .t{font-size:13px;color:var(--muted)}
+#voce .pas{flex:1;overflow:auto;font-size:24px;line-height:1.35;margin:14px 0;white-space:pre-wrap}
+#voce .bar{display:flex;gap:8px}#voce .bar button{flex:1;font-size:18px;padding:16px 0;border-radius:12px;border:1px solid var(--acc);background:#fff;color:var(--acc)}
+#voce .bar button.full{background:var(--acc);color:#fff}
+.stepper{display:flex;align-items:center;gap:10px}.stepper button{width:40px;height:40px;border-radius:20px;border:1px solid var(--acc);background:#fff;color:var(--acc);font-size:20px}
+.stepper b{font-size:20px;min-width:26px;text-align:center}
+label.sw{display:flex;align-items:center;gap:10px;padding:6px 0}label.sw input{width:22px;height:22px;accent-color:var(--acc)}
+#stare{display:none;background:#fff3d6;color:#7a4d00;font-size:13px;padding:6px 12px;border-radius:8px;margin:6px 0 0}
+</style></head><body>
+<header><h1 id="titlu">Dieta</h1><small id="sub"></small><div id="stare"></div></header>
+<main id="m"><div class="load">Se incarca...</div></main>
+<div id="voce"><div class="t" id="vt"></div><div class="pas" id="vp"></div>
+<div class="bar"><button onclick="vMuta(-1)">&#8592;</button><button onclick="vCiteste()">Repeta</button><button class="full" onclick="vMuta(1)">&#8594;</button></div>
+<p style="text-align:center"><button class="btn" onclick="vInchide()">Inchide</button></p></div>
+<nav>
+<button data-t="azi" class="on">Azi</button>
+<button data-t="cump">Cumparaturi</button>
+<button data-t="mic">Mic dejun</button>
+<button data-t="ret">Retete</button>
+<button data-t="plan">Plan</button>
+</nav>
+<script>
+/* --- legatura cu tabelul (Apps Script) + mod offline --- */
+(function(){
+  function cfg(){try{return JSON.parse(localStorage.getItem('cfg')||'null')}catch(e){return null}}
+  var h=new URLSearchParams(location.hash.slice(1));
+  if(h.get('u')&&h.get('k')){try{localStorage.setItem('cfg',JSON.stringify({u:h.get('u'),k:h.get('k')}))}catch(e){}history.replaceState(null,'',location.pathname)}
+  window.CFG=cfg()||{u:'',k:''};
+  function cheama(fn,args){
+    var q='?api='+encodeURIComponent(fn)+'&k='+encodeURIComponent(CFG.k)+'&a='+encodeURIComponent(JSON.stringify(args.slice(1)));
+    return fetch(CFG.u+q,{redirect:'follow'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j.ok)throw new Error(j.e||'Eroare');return j.r});
+  }
+  /* scrieri care pot astepta conexiunea */
+  var AMANAT={appBifa:1,appDebifeazaTot:1,appAlegeMicDejun:1};
+  function coada(v){try{if(v===undefined)return JSON.parse(localStorage.getItem('coada')||'[]');localStorage.setItem('coada',JSON.stringify(v))}catch(e){return []}}
+  window.trimiteCoada=function(){var c=coada();if(!c.length||!navigator.onLine)return Promise.resolve();
+    var x=c[0];return cheama(x.fn,x.args).then(function(){var c2=coada();c2.shift();coada(c2);arataStare();return trimiteCoada()}).catch(function(){arataStare()})};
+  window.arataStare=function(){var e=document.getElementById('stare');if(!e)return;var n=coada().length;
+    e.textContent=!navigator.onLine?('Offline'+(n?' · '+n+' modificari de trimis':'')):(n?n+' modificari de trimis':'');e.style.display=e.textContent?'block':'none'};
+  window.addEventListener('online',function(){arataStare();trimiteCoada().then(function(){if(window.incarca)incarca()})});
+  window.addEventListener('offline',arataStare);
+  function runner(ok,ko){return new Proxy({},{get:function(_,fn){
+    if(fn==='withSuccessHandler')return function(f){return runner(f,ko)};
+    if(fn==='withFailureHandler')return function(f){return runner(ok,f)};
+    return function(){var args=[].slice.call(arguments);
+      if(!CFG.u){var e=new Error('Aplicatia nu e legata de tabel. Deschide o data linkul de configurare din Ghid.');if(ko)ko(e);return}
+      if(AMANAT[fn]&&(!navigator.onLine||coada().length)){var c=coada();c.push({fn:fn,args:args});coada(c);arataStare();if(ok)ok(fn==='appAlegeMicDejun'?'ok':true);trimiteCoada();return}
+      cheama(fn,args).then(function(r){if(ok)ok(r)}).catch(function(e){
+        if(AMANAT[fn]){var c=coada();c.push({fn:fn,args:args});coada(c);arataStare();if(ok)ok(fn==='appAlegeMicDejun'?'ok':true);return}
+        if(ko)ko(e)})}}})}
+  window.google={script:{get run(){return runner(null,null)}}};
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+})();
+</script>
+<script>
+var K=CFG.k,D=null,tab='azi',ziSel=null,cautare='',deschis={};
+var zileN=['Duminica','Luni','Marti','Miercuri','Joi','Vineri','Sambata'];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function dz(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function fz(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function eti(s){var d=dz(s);return zileN[d.getDay()]+' '+('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)}
+function add(s,n){var d=dz(s);d.setDate(d.getDate()+n);return fz(d)}
+function idx(n){for(var i=0;i<D.retete.length;i++)if(D.retete[i].nume===n)return i;return -1}
+function ret(n){var i=idx(n);return i<0?null:D.retete[i]}
+function ingr(r){return r.ingr?'<ul class="ing">'+r.ingr.split(' | ').map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':''}
+function tog(id){deschis[id]=!deschis[id];arata()}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function incarca(){google.script.run.withSuccessHandler(function(d){ls('cacheD',{t:Date.now(),d:d});D=d;D.azi=fz(new Date());ziSel=ziSel||(zi(d.azi)||!d.zile.length?d.azi:d.zile[0].zi);document.getElementById('sub').textContent='Faza: '+d.faza+(d.pauza?' · pe pauza':'');arata()}).withFailureHandler(function(e){if(D){arataStare();return}document.getElementById('m').innerHTML='<div class="load">Eroare: '+esc(e.message)+'</div>'}).appDate(K)}
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.t;document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});arata();window.scrollTo(0,0)}});
+function arata(){var m=document.getElementById('m');if(!D)return;
+if(tab==='cump')m.innerHTML=vCump();else if(tab==='mic')m.innerHTML=vMic();else if(tab==='ret')m.innerHTML=vRet();else if(tab==='plan')m.innerHTML=vPlan();else m.innerHTML=vAzi();}
+/* ---- invata ---- */
+function fara(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function card(r,sare){if(!r||!D.invata)return null;var t=fara(r.nume+' '+r.ingr+' '+r.mod);var p=D.invata.filter(function(c){return c.k.some(function(k){return k&&t.indexOf(k)>-1})});
+if(!p.length)return null;var d=dz(D.azi);var n=Math.floor(d.getTime()/86400000)+(sare||0);return p[n%p.length]}
+function vCard(c){if(!c)return '';var i=D.invata.indexOf(c);return '<div class="card invata"><h3>'+esc(c.t)+'</h3><div>'+esc(c.x)+'</div><p><button class="btn" onclick="spune(D.invata['+i+'].t+\'. \'+D.invata['+i+'].x)">Asculta</button></p></div>'}
+/* ---- voce ---- */
+var VS=[],VI=0,VT='',WL=null;
+function voceRo(){var v=window.speechSynthesis?speechSynthesis.getVoices():[];for(var i=0;i<v.length;i++)if(/^ro/i.test(v[i].lang))return v[i];return null}
+function spune(t){if(!window.speechSynthesis){alert('Telefonul nu are citire vocala aici.');return}speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='ro-RO';var v=voceRo();if(v)u.voice=v;u.rate=0.95;speechSynthesis.speak(u)}
+function pasi(r){var l=String(r.mod||'').split('\n').map(function(x){return x.trim()}).filter(String);var s=[];var cur='';
+l.forEach(function(x){if(/^MOD DE PREPARARE/i.test(x)||/^Cantitatile le iei/i.test(x))return;if(/^(\d+\.|LA FINAL|SAMBATA|MARTI|LUNI|VARIANTA|PASTRARE|TRANSPORT|INLOCUITOR|SOS|CONDIMENTE|PENTRU|AJUSTARI|SURSA|\*)/i.test(x)){if(cur)s.push(cur);cur=x}else cur=cur?cur+'\n'+x:x});if(cur)s.push(cur);
+s=s.filter(function(x){return !/^(AJUSTARI|SURSA|CONDIMENTE SI ALTELE|\*)/i.test(x)});
+var ing=r.ingr?r.ingr.split(' | ').join('\n'):'';return (ing?['Ingrediente:\n'+ing]:[]).concat(s)}
+function gateste(i){var r=D.retete[i];VS=pasi(r);VI=0;VT=r.nume;document.getElementById('voce').style.display='flex';try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){WL=w}).catch(function(){})}catch(e){}vArata();vCiteste()}
+function vArata(){document.getElementById('vt').textContent=VT+' · pasul '+(VI+1)+' din '+VS.length;document.getElementById('vp').textContent=VS[VI]||''}
+function vCiteste(){spune((VS[VI]||'').replace(/^\d+\.\s*/,'').replace(/ C\b/g,' grade').replace(/(\d+)-(\d+) min/g,'$1 - $2 minute').replace(/ min\b/g,' minute').replace(/ g\b/g,' grame'))}
+function vMuta(n){VI=Math.max(0,Math.min(VS.length-1,VI+n));vArata();vCiteste()}
+function vInchide(){if(window.speechSynthesis)speechSynthesis.cancel();document.getElementById('voce').style.display='none';try{if(WL)WL.release()}catch(e){}WL=null}
+function btnVoce(r){var i=idx(r.nume);return i<0?'':'<button class="btn full" onclick="gateste('+i+')">Gateste cu voce</button> '}
+/* ---- AZI ---- */
+function zi(s){for(var i=0;i<D.zile.length;i++)if(D.zile[i].zi===s)return D.zile[i];return null}
+function vPauza(){var p=D.pauza;if(p)return '<div class="card pauza"><h3>Meniul e pe pauza</h3><div class="muted">'+(p.tip==='auto'?'Automat: nu te-ai mai cantarit din '+eti(p.de)+'. Se reia singur la urmatoarea cantarire.':'Din '+eti(p.de)+'. Generatorul si Camara nu mai lucreaza pana il reiei.')+'</div><p><button class="btn full" onclick="pauza(false)">Reia meniul</button></p></div>';
+return ''}
+function pauza(on){if(on&&!confirm('Pun meniul pe pauza? Nu se mai genereaza saptamanile noi si nu se mai reface cu Camara pana il reiei.'))return;
+document.getElementById('m').innerHTML='<div class="load">'+(on?'Pun pe pauza...':'Reiau si aduc meniul la zi...')+'</div>';
+google.script.run.withSuccessHandler(function(){incarca()}).withFailureHandler(function(e){alert(e.message);incarca()}).appPauza(K,on)}
+function vAzi(){var h=vPauza()+'<div class="chips">';var a=ziSel;
+var lista=[];if(zi(D.azi)||!D.zile.length){for(var k=-1;k<8;k++)lista.push(add(D.azi,k))}else{D.zile.forEach(function(x){lista.push(x.zi)})}
+lista.forEach(function(s){h+='<button class="'+(s===a?'on':'')+'" onclick="ziSel=\''+s+'\';arata()">'+(s===D.azi?'Azi':eti(s))+'</button>'});
+h+='</div>';var z=zi(a);var dw=dz(a).getDay();
+h+='<div class="cat">'+eti(a)+'</div>';
+if(!z){h+='<div class="card muted">Ziua nu e in meniul curent.</div>';}
+else{h+=masa('Mic dejun',z.mic,false)+masa('Pranz',z.pranz,z.pranzRest)+masa('Cina',z.cina,z.cinaRest)+(z.desert?masa('Desert',z.desert,false):'');
+var rc=ret(z.pranz)||ret(z.cina);h+=vCard(card(rc,0))}
+if(dw===2||dw===6){var dela=dw===2?add(a,1):a,pana=add(a,3);
+h+='<div class="card"><h3>Zi de gatit</h3><div class="muted">Pentru '+eti(dela)+' - '+eti(pana)+'</div><p><button class="btn full" onclick="plan(\''+dela+'\',\''+pana+'\')">Arata ce am de facut</button></p><div id="plan"></div></div>';}
+if(!D.pauza)h+='<p style="text-align:center"><button class="btn" onclick="pauza(true)">Sunt plecat: pune meniul pe pauza</button></p>';
+return h}
+function masa(t,n,rest){if(!n)return '<div class="card"><h3>'+t+'</h3><span class="muted">-</span></div>';
+if(n==='In oras')return '<div class="card"><h3>'+t+'</h3>In oras</div>';
+var r=ret(n);var id='z'+t;
+var h='<div class="card"><h3>'+t+'</h3><div>'+esc(n)+(rest?' <span class="tag">din ce ai gatit</span>':'')+'</div>';
+if(r)h+='<div class="muted">'+r.kcal+' kcal · '+r.p+' g proteine'+(r.portii>1?' · reteta e pentru '+r.portii+' portii':'')+'</div>';
+if(r)h+='<p><button class="btn" onclick="tog(\''+id+'\')">'+(deschis[id]?'Ascunde':'Ingrediente'+(r.tip!=='Mic dejun'?' si preparare':''))+'</button> '+(r.tip!=='Mic dejun'&&!rest?btnVoce(r):'')+'</p>'+(deschis[id]?ingr(r)+(r.tip!=='Mic dejun'&&r.mod?'<div class="mod">'+esc(r.mod)+'</div>':''):'');
+return h+'</div>'}
+function plan(dela,pana){var el=document.getElementById('plan');el.innerHTML='<div class="load">Se calculeaza...</div>';
+google.script.run.withSuccessHandler(function(p){var h='';var rets={};
+p.randuri.forEach(function(r){if(r[0]&&!r[2]&&!r[3]){h+='<div class="cat">'+esc(r[0])+'</div>'}else{h+='<div class="row"><span>'+esc(r[0])+(r[1]?' <small>('+esc(r[1])+' min)</small>':'')+'<br><small>'+esc(r[4])+'</small></span><span class="q">'+esc(r[2])+' '+esc(r[3])+'</span></div>';String(r[4]).split(', ').forEach(function(x){if(x)rets[x]=1})}});
+var nume=Object.keys(rets);
+if(nume.length){h+='<div class="cat">Retetele de facut</div>';nume.forEach(function(n){var r=ret(n);if(!r)return;h+='<div class="card"><h3>'+esc(n)+'</h3><p>'+btnVoce(r)+'</p>'+ingr(r)+(r.mod?'<div class="mod">'+esc(r.mod)+'</div>':'')+'</div>'})}
+el.innerHTML=h||'<div class="muted">Nimic de gatit.</div>'}).appPlanGatit(K,dela,pana)}
+/* ---- CUMPARATURI ---- */
+function vCump(){var c=D.cumparaturi;var h='<div class="card"><div>'+esc(c.titlu)+'</div><div class="muted">Bifeaza ce ai deja. Ce ramane nebifat comanzi de la Auchan.</div><p><button class="btn" onclick="debif()">Debifeaza tot</button> <button class="btn" onclick="incarca()">Reincarca</button></p></div>';
+var nebif=c.lista.filter(function(x){return !x.am}).length;h+='<div class="cat">De cumparat: '+nebif+' din '+c.lista.length+'</div><div class="card">';
+var cat=null;c.lista.forEach(function(x,i){if(x.cat!==cat){cat=x.cat;h+='<div class="cat">'+esc(cat||'Altele')+'</div>'}
+h+='<label class="row"><input type="checkbox" '+(x.am?'checked':'')+' onchange="bif('+i+',this.checked)"><span class="'+(x.am?'done':'')+'">'+esc(x.aliment)+(x.camara?'<br><small>'+esc(x.camara)+'</small>':'')+'</span><span class="q">'+esc(x.cant)+' '+esc(x.unit)+'</span></label>'});
+return h+'</div>'}
+function bif(i,v){var x=D.cumparaturi.lista[i];x.am=v;arata();google.script.run.withFailureHandler(function(){alert('Nu s-a salvat bifa')}).appBifa(K,x.rand,v)}
+function debif(){D.cumparaturi.lista.forEach(function(x){x.am=false});arata();google.script.run.appDebifeazaTot(K)}
+/* ---- MIC DEJUN ---- */
+function vMic(){var z=zi(D.azi);var h='<div class="card"><div class="muted">Azi in meniu:</div><div>'+esc(z?z.mic:'-')+'</div><div class="muted" style="margin-top:6px">Alege ce ai in frigider. Cantitatile sunt pentru faza '+esc(D.faza)+'.</div></div>';
+D.retete.forEach(function(r,i){if(r.tip!=='Mic dejun')return;var id='m'+i;
+h+='<div class="card"><h3>'+esc(r.nume)+'</h3><div class="muted">'+r.kcal+' kcal · '+r.p+' g P · '+r.g+' g G</div>'+(deschis[id]?ingr(r):'')+'<p><button class="btn" onclick="tog(\''+id+'\')">'+(deschis[id]?'Ascunde':'Cantitati')+'</button> '+(z?'<button class="btn full" onclick="alegM('+i+')">Asta azi</button>':'')+'</p></div>'});
+return h}
+function alegM(i){var n=D.retete[i].nume;var z=zi(D.azi);if(z)z.mic=n;arata();google.script.run.withSuccessHandler(function(r){if(r!=='ok')alert(r)}).appAlegeMicDejun(K,D.azi,n)}
+/* ---- RETETE ---- */
+function vRet(){var h='<input type="search" placeholder="Cauta reteta sau ingredient" value="'+esc(cautare)+'" oninput="cautare=this.value;var p=this.selectionStart;arata();var e=document.querySelector(\'input[type=search]\');e.focus();e.setSelectionRange(p,p)">';
+var q=fara(cautare);var l=[];D.retete.forEach(function(r,i){if(r.tip!=='Mic dejun'&&(!q||fara(r.nume+' '+r.ingr).indexOf(q)>-1))l.push(i)});
+h+='<div class="cat">'+l.length+' retete</div>';
+l.forEach(function(i){var r=D.retete[i];var id='r'+i;var ok=r.status==='OK';
+h+='<div class="card"><h3 onclick="tog(\''+id+'\')">'+esc(r.nume)+'</h3><div class="muted">'+r.kcal+' kcal · '+r.p+' g P · '+r.portii+' portii'+(ok?'':' · <span class="tag">'+esc(r.status)+'</span>')+'</div>'+(deschis[id]?'<p>'+btnVoce(r)+'</p>'+ingr(r)+(r.mod?'<div class="mod">'+esc(r.mod)+'</div>':'')+vCard(card(r,i)):'')+'</div>'});
+return h}
+/* ---- PLAN MANUAL ---- */
+var P=ls('planManual')||{zile:3,mese:2,veg:false,carb:'',prot:'',faraCuptor:false,alese:[],bife:{}};
+var CARB=['','Orez','Paste','Cartofi','Cereale','Leguminoase','Paine'],PROT=['','Carne alba','Carne rosie','Peste','Fructe de mare','Oua','Vege'];
+var CARNE=/(pui|curcan|vita|porc|sunca|bacon|chorizo|carnati|somon|ton |pastrav|creveti|peste|cod)/;
+function pSave(){ls('planManual',P)}
+function inMeniuAcum(){var s={};(D.zile||[]).forEach(function(z){[z.pranz,z.cina].forEach(function(n){var r=ret(n);if(r)s[r.fam]=1})});return s}
+function candidati(){return D.retete.map(function(r,i){return i}).filter(function(i){var r=D.retete[i];
+if(r.tip==='Mic dejun'||r.status!=='OK')return false;
+if(P.veg&&(['Vege','Oua','Lactate'].indexOf(r.prot)<0||CARNE.test(fara(r.ingr))))return false;
+if(P.carb&&r.carb!==P.carb)return false;if(P.prot&&r.prot!==P.prot)return false;
+if(P.faraCuptor&&/cuptor/i.test(r.mod))return false;return true})}
+function scor(i,ocupat){var r=D.retete[i];var s=Math.random()*10;if(ocupat[r.fam])s+=60;var z=D.vechime[r.fam];if(z!==undefined&&z<120)s+=(120-z)/3;return s}
+function genereazaPlan(){var c=candidati();if(!c.length){alert('Nicio reteta nu se potriveste cu filtrele. Scoate un filtru.');return}
+var ocupat=inMeniuAcum();var lu={};var alese=[];
+for(var d=0;d<P.zile;d++){var best=null,bs=1e9;c.forEach(function(i){if(lu[D.retete[i].fam])return;var s=scor(i,ocupat);if(s<bs){bs=s;best=i}});
+if(best===null){lu={};c.forEach(function(i){var s=scor(i,ocupat);if(s<bs){bs=s;best=i}})}
+alese.push(best);lu[D.retete[best].fam]=1}
+P.alese=alese.map(function(i){return D.retete[i].nume});P.bife={};pSave();arata()}
+function schimba(d){var c=candidati();var lu={};P.alese.forEach(function(n,j){var r=ret(n);if(r&&j!==d)lu[r.fam]=1});var cur=ret(P.alese[d]);if(cur)lu[cur.fam]=1;
+var ocupat=inMeniuAcum();var best=null,bs=1e9;c.forEach(function(i){if(lu[D.retete[i].fam])return;var s=scor(i,ocupat);if(s<bs){bs=s;best=i}});
+if(best===null){alert('Nu mai am alte retete diferite pentru filtrele alese.');return}P.alese[d]=D.retete[best].nume;P.bife={};pSave();arata()}
+function setP(k,v){P[k]=v;pSave();arata()}
+function lista(){var tot={};P.alese.forEach(function(n){var r=ret(n);if(!r||!r.ingr)return;var f=P.mese/(r.portii||1);
+r.ingr.split(' | ').forEach(function(x){var m=x.match(/^(.*) - ([0-9.,]+) (g|buc\.)$/);if(!m)return;var a=m[1].trim(),u=m[3],q=parseFloat(m[2].replace(',','.'))*f;
+if(/^(Sare|Piper|Boia|Curry praf|Chimen|Cimbru|Oregano|Ierburi|Ras-el|Nucsoara|Turmeric|Coriandru macinat|Usturoi praf|Ardei iute|Ghimbir macinat|Pasta de curry)/.test(a))q=0;
+var k=a+'|'+u;tot[k]=(tot[k]||0)+q})});
+return Object.keys(tot).sort().map(function(k){var p=k.split('|');var q=tot[k];return {a:p[0],u:p[1],q:q,t:q?(p[1]==='g'?(q>=1000?(Math.round(q/50)*50/1000)+' kg':Math.round(q/5)*5+' g'):(Math.round(q*2)/2)+' buc'):'dupa gust'}})}
+var PL=[];function bifP(j,v){var x=PL[j];P.bife[x.a+'|'+x.u]=v;pSave();arata()}
+function vPlan(){var h='<div class="card"><h3>Plan manual</h3><div class="muted">Pentru cand esti plecat sau vrei sa alegi tu. Nu atinge meniul principal.</div>';
+h+='<div class="cat">Cate zile</div><div class="stepper"><button onclick="setP(\'zile\',Math.max(1,P.zile-1))">-</button><b>'+P.zile+'</b><button onclick="setP(\'zile\',Math.min(14,P.zile+1))">+</button></div>';
+h+='<div class="cat">Mese gatite pe zi</div><div class="chips"><button class="'+(P.mese===1?'on':'')+'" onclick="setP(\'mese\',1)">1 (doar cina)</button><button class="'+(P.mese===2?'on':'')+'" onclick="setP(\'mese\',2)">2 (pranz + cina)</button></div>';
+h+='<div class="cat">Garnitura</div><div class="chips">'+CARB.map(function(c){return '<button class="'+(P.carb===c?'on':'')+'" onclick="setP(\'carb\',\''+c+'\')">'+(c||'Oricare')+'</button>'}).join('')+'</div>';
+h+='<div class="cat">Proteina</div><div class="chips">'+PROT.map(function(c){return '<button class="'+(P.prot===c?'on':'')+'" onclick="setP(\'prot\',\''+c+'\')">'+(c||'Oricare')+'</button>'}).join('')+'</div>';
+h+='<label class="sw"><input type="checkbox" '+(P.veg?'checked':'')+' onchange="setP(\'veg\',this.checked)">Doar vegetariene</label>';
+h+='<label class="sw"><input type="checkbox" '+(P.faraCuptor?'checked':'')+' onchange="setP(\'faraCuptor\',this.checked)">Fara cuptor (doar tigaie/oala)</label>';
+h+='<div class="muted">'+candidati().length+' retete se potrivesc (faza '+esc(D.faza)+').</div><p><button class="btn full" onclick="genereazaPlan()">Alege retetele</button></p></div>';
+if(P.alese.length){h+='<div class="cat">Retetele alese</div>';P.alese.forEach(function(n,d){var r=ret(n);if(!r)return;var id='p'+d;
+h+='<div class="card"><div class="muted">Ziua '+(d+1)+'</div><h3 onclick="tog(\''+id+'\')">'+esc(n)+'</h3><div class="muted">'+r.kcal+' kcal · '+r.p+' g P · '+esc(r.carb)+' · '+esc(r.prot)+'</div><p><button class="btn" onclick="schimba('+d+')">Schimba</button> '+btnVoce(r)+'</p>'+(deschis[id]?ingr(r)+(r.mod?'<div class="mod">'+esc(r.mod)+'</div>':''):'')+'</div>'});
+var L=lista();h+='<div class="cat">De cumparat ('+P.zile+' zile x '+P.mese+' mese)</div><div class="card">';
+PL=L;L.forEach(function(x,j){var b=!!P.bife[x.a+'|'+x.u];h+='<label class="row"><input type="checkbox" '+(b?'checked':'')+' onchange="bifP('+j+',this.checked)"><span class="'+(b?'done':'')+'">'+esc(x.a)+'</span><span class="q">'+x.t+'</span></label>'});
+h+='</div><p style="text-align:center"><button class="btn" onclick="P.alese=[];P.bife={};pSave();arata()">Sterge planul</button></p>'}
+return h}
+if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){}}
+(function(){var c=ls('cacheD');if(c&&c.d){D=c.d;D.azi=fz(new Date());ziSel=zi(D.azi)?D.azi:(D.zile.length?D.zile[0].zi:D.azi);
+document.getElementById('sub').textContent='Faza: '+D.faza+(D.pauza?' · pe pauza':'');arata()}})();
+function vechi(){var c=ls('cacheD');return !c||Date.now()-c.t>30*60000}
+arataStare();trimiteCoada();if(vechi()||!navigator.onLine)incarca();
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&navigator.onLine&&vechi())incarca()});
+</script></body></html>
