@@ -58,9 +58,10 @@ nav,.btn,.chips button,#voce .bar button,.stepper button,input[type=search],inpu
 .hbtn{display:flex;gap:6px;align-items:center;flex-shrink:0;margin-top:2px}
 .hbtn button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:6px 10px;font-size:14px;font-variant-numeric:tabular-nums}
 #cr.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+#pz{font-size:12px;line-height:1.15;padding:4px 10px;text-align:center}
 #pz.on{border-color:#e0a040;color:#ffd27a}
 </style></head><body>
-<header><div class="hrow"><div><h1 id="titlu">Dieta</h1><small id="sub"></small></div><div class="hbtn"><button id="cr" onclick="crPornit()" title="Cronometru">&#9201; <span id="crt">0:00</span></button><button id="crr" onclick="crZero()" title="Reseteaza cronometrul" style="display:none">&#8634;</button><button id="pz" onclick="if(D)pauza(!D.pauza)" title="Pune meniul pe pauza cand esti plecat">&#9208; Plecat</button></div></div><div id="stare"></div></header>
+<header><div class="hrow"><div><h1 id="titlu">Dieta</h1><small id="sub"></small></div><div class="hbtn"><button id="cr" onclick="crPornit()" title="Cronometru">&#9201; <span id="crt">0:00</span></button><button id="crr" onclick="crZero()" title="Reseteaza cronometrul" style="display:none">&#8634;</button><button id="pz" onclick="if(D)pauza(!D.pauza)" title="Pune meniul pe pauza cand esti plecat">Pauza<br>Meniu</button></div></div><div id="stare"></div></header>
 <main id="m"><div class="load">Se incarca...</div></main>
 <div id="voce"><div class="t" id="vt"></div><div class="pas" id="vp"></div>
 <div class="bar"><button onclick="vMuta(-1)">&#8592;</button><button onclick="vCiteste()">Repeta</button><button class="full" onclick="vMuta(1)">&#8594;</button></div>
@@ -130,7 +131,7 @@ function crArata(){var c=crStare();document.getElementById('crt').textContent=cr
 function crPornit(){var c=crStare();if(c.start){c.acc+=Date.now()-c.start;c.start=null}else c.start=Date.now();ls('cron',c);crArata()}
 function crZero(){if(!confirm('Resetezi cronometrul?'))return;ls('cron',{start:null,acc:0});crArata()}
 setInterval(crArata,1000);
-function pzArata(){var b=document.getElementById('pz');if(!b||!D)return;b.innerHTML=D.pauza?'&#9654; Reia':'&#9208; Plecat';b.classList.toggle('on',!!D.pauza)}
+function pzArata(){var b=document.getElementById('pz');if(!b||!D)return;b.innerHTML=D.pauza?'Reia<br>Meniu':'Pauza<br>Meniu';b.classList.toggle('on',!!D.pauza)}
 var SCR={};function arata(){var m=document.getElementById('m');if(!D)return;pzArata();
 var tv=m.dataset.tab||tab;m.querySelectorAll('.chips').forEach(function(c,i){SCR[tv+i]=c.scrollLeft});
 if(tab==='cump')m.innerHTML=vCump();else if(tab==='mic')m.innerHTML=vMic();else if(tab==='ret')m.innerHTML=vRet();else if(tab==='plan')m.innerHTML=vPlan();else m.innerHTML=vAzi();
