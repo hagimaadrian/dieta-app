@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dieta"><meta name="theme-color" content="#f6f5f2">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dieta"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><title>Dieta</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1f2328;--muted:#6b6f76;--acc:#2f6f4f;--line:#e6e3dc;--warn:#9a5b00}
@@ -41,6 +41,18 @@ input[type=search],input[type=date]{width:100%;padding:10px;border:1px solid var
 .stepper b{font-size:20px;min-width:26px;text-align:center}
 label.sw{display:flex;align-items:center;gap:10px;padding:6px 0}label.sw input{width:22px;height:22px;accent-color:var(--acc)}
 #stare{display:none;background:#fff3d6;color:#7a4d00;font-size:13px;padding:6px 12px;border-radius:8px;margin:6px 0 0}
+
+/* tema neagra */
+:root{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#f2f2f2;--muted:#9a9ea6;--acc:#5fbf8a;--line:#2c2c2e;--warn:#e0a040}
+nav,.btn,.chips button,#voce .bar button,.stepper button,input[type=search],input[type=date],input[type=url]{background:var(--card)!important;color:var(--ink)}
+.btn,#voce .bar button,.stepper button{color:var(--acc)}
+.btn.full,#voce .bar button.full{background:var(--acc)!important;color:#000}
+.chips button.on{color:var(--acc)}
+.tag{background:#16301f}
+.pauza{background:#2e2410;border-color:#5a4520}
+.invata{background:#12241a;border-color:#1f3a2a}
+#stare{background:#3a2c0c;color:#ffd27a}
+#lnk{border-color:var(--line)!important}
 </style></head><body>
 <header><h1 id="titlu">Dieta</h1><small id="sub"></small><div id="stare"></div></header>
 <main id="m"><div class="load">Se incarca...</div></main>
