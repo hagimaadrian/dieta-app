@@ -90,7 +90,7 @@ nav,.btn,.chips button,#voce .bar button,.stepper button,input[type=search],inpu
     return fetch(CFG.u+q,{redirect:'follow'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(!j.ok)throw new Error(j.e||'Eroare');return j.r});
   }
   /* scrieri care pot astepta conexiunea */
-  var AMANAT={appBifa:1,appDebifeazaTot:1,appAlegeMicDejun:1};
+  var AMANAT={appBifa:1,appDebifeazaTot:1,appAlegeMicDejun:1,appTimpGatit:1};
   function coada(v){try{if(v===undefined)return JSON.parse(localStorage.getItem('coada')||'[]');localStorage.setItem('coada',JSON.stringify(v))}catch(e){return []}}
   window.trimiteCoada=function(){var c=coada();if(!c.length||!navigator.onLine)return Promise.resolve();
     var x=c[0];return cheama(x.fn,x.args).then(function(){var c2=coada();c2.shift();coada(c2);arataStare();return trimiteCoada()}).catch(function(){arataStare()})};
@@ -137,7 +137,26 @@ el.innerHTML='<span class="acum">Lap '+(L.length+1)+': <b id="lapnow"></b></span
 var ln=document.getElementById('lapnow');if(ln)ln.textContent=crFmt(crMs(c)-(L.length?L[L.length-1]:0))}
 function crLap(){var c=crStare();if(!c.start)return;c.laps=(c.laps||[]).concat([crMs(c)]);ls('cron',c);crArata()}
 function crPornit(){var c=crStare();if(c.start){c.acc+=Date.now()-c.start;c.start=null}else c.start=Date.now();ls('cron',c);crArata()}
-function crZero(){if(!confirm('Resetezi cronometrul?'))return;ls('cron',{start:null,acc:0,laps:[]});crArata()}
+function crZero(){var c=crStare(),tot=crMs(c);if(!confirm('Resetezi cronometrul?'))return;
+if(tot>=60000){var d=new Date(),dw=d.getDay(),tip=dw===2?'Marti':dw===6?'Sambata':'Alta zi';
+if(confirm('Salvez '+crFmt(tot)+' in istoricul de gatit ('+tip+' '+('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+')?')){
+var est=(window.EST&&EST.zi===fz(d))?EST:null;var rec={data:fz(d)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),tip:tip,total:tot,laps:(c.laps||[]).concat([tot]),est:est?est.total:null,estLucru:est?est.lucru:null};
+var H=ls('istoricGatit')||[];H.push(rec);ls('istoricGatit',H);google.script.run.appTimpGatit(K,rec);if(tab==='azi')arata()}}
+ls('cron',{start:null,acc:0,laps:[]});crArata()}
+/* ---- istoricul timpului de gatit ---- */
+function vIstoric(){var H=ls('istoricGatit')||[];if(!H.length)return '';var ult=H.slice(-8);var mx=Math.max.apply(null,ult.map(function(r){return Math.max(r.total/60000,r.est||0)}))||1;
+var W=320,Hh=130,bw=W/ult.length;var svg='<svg viewBox="0 0 '+W+' '+(Hh+28)+'" style="width:100%;height:auto">';
+ult.forEach(function(r,i){var m=r.total/60000,h=Math.max(2,m/mx*Hh),x=i*bw+bw*0.18,w=bw*0.64;var col=r.tip==='Sambata'?'#e0a040':'#5fbf8a';
+svg+='<rect x="'+x+'" y="'+(Hh-h)+'" width="'+w+'" height="'+h+'" rx="3" fill="'+col+'"/>';
+svg+='<text x="'+(x+w/2)+'" y="'+(Hh-h-4)+'" font-size="10" text-anchor="middle" fill="#f2f2f2">'+Math.round(m)+'</text>';
+if(r.est){var ye=Hh-r.est/mx*Hh;svg+='<line x1="'+(x-3)+'" x2="'+(x+w+3)+'" y1="'+ye+'" y2="'+ye+'" stroke="#9a9ea6" stroke-width="2" stroke-dasharray="3 2"/>'}
+svg+='<text x="'+(x+w/2)+'" y="'+(Hh+12)+'" font-size="9" text-anchor="middle" fill="#9a9ea6">'+r.data.slice(8,10)+'.'+r.data.slice(5,7)+'</text>';
+svg+='<text x="'+(x+w/2)+'" y="'+(Hh+23)+'" font-size="9" text-anchor="middle" fill="#9a9ea6">'+(r.tip==='Alta zi'?'':r.tip.slice(0,3))+'</text>'});svg+='</svg>';
+var mar=H.filter(function(r){return r.tip==='Marti'}).slice(-4);var med=mar.length?Math.round(mar.reduce(function(a,r){return a+r.total},0)/mar.length/60000):0;
+var h='<div class="card"><h3>Timpul tau de gatit</h3>'+svg+'<div class="muted" style="font-size:13px">Minute pe sesiune (verde = marti, portocaliu = sambata). Linia punctata = cat estima aplicatia.'+(med?' Media ultimelor '+mar.length+' marti: <b>'+Math.floor(med/60)+' h '+(med%60)+' min</b>.':'')+'</div>';
+h+='<div style="margin-top:6px">'+H.slice(-8).reverse().map(function(r){var L=r.laps||[];return '<div class="row"><span>'+esc(r.tip)+' '+r.data.slice(8,10)+'.'+r.data.slice(5,7)+(L.length>1?'<br><small>'+L.map(function(t,i){return 'Lap '+(i+1)+': '+crFmt(t-(i?L[i-1]:0))}).join(' · ')+'</small>':'')+'</span><span class="q">'+crFmt(r.total)+(r.est?'<br><small>estimat '+Math.round(r.est)+' min</small>':'')+'</span></div>'}).join('')+'</div></div>';
+return h}
+
 setInterval(crArata,1000);
 function pzArata(){var b=document.getElementById('pz');if(!b||!D)return;b.innerHTML=D.pauza?'Reia<br>Meniu':'Pauza<br>Meniu';b.classList.toggle('on',!!D.pauza)}
 var SCR={};function arata(){var m=document.getElementById('m');if(!D)return;pzArata();
@@ -183,6 +202,7 @@ h+='<div class="card"><h3>Zi de gatit</h3><div class="muted">Gatesti pentru '+et
 if(dw===6){var dela=add(a,-3),pana=add(a,3);
 h+='<div class="card"><h3>Sambata: termini ce nu se congeleaza</h3><div class="muted">Pentru '+eti(a)+' - '+eti(pana)+'. Pregatirea ai facut-o marti; azi doar cuptor / tigaie.</div><p><button class="btn full" onclick="plan(\''+dela+'\',\''+pana+'\',\'Sambata\')">Arata ce am de facut</button></p><div id="plan"></div></div>';}
 
+h+=vIstoric();
 return h}
 function masa(t,n,rest){if(!n)return '<div class="card"><h3>'+t+'</h3><span class="muted">-</span></div>';
 if(n==='In oras')return '<div class="card"><h3>'+t+'</h3>In oras</div>';
@@ -199,7 +219,7 @@ if(mod==='Sambata'){if(!sam[x])return;n++;lucru+=Math.max(5,Math.round(prep/3));
 n++;if(sam[x]){lucru+=Math.round(prep*2/3);return}
 lucru+=prep;if(cup)cuptor.push(cup);else aragaz=Math.max(aragaz,gat)});
 if(!n)return '';cuptor.sort(function(a,b){return b-a});var tura=0;for(var i=0;i<cuptor.length;i+=3)tura+=cuptor[i];
-var vase=mod==='Sambata'?5:20;var total=Math.max(lucru+15,tura+15,aragaz+10)+vase;
+var vase=mod==='Sambata'?5:20;var total=Math.max(lucru+15,tura+15,aragaz+10)+vase;window.EST={total:total,lucru:lucru,mod:mod,zi:fz(new Date())};
 function hm(t){t=Math.round(t/5)*5;return t>=60?Math.floor(t/60)+' h'+(t%60?' '+(t%60)+' min':''):t+' min'}
 return '<div class="card"><h3>Timp estimat</h3><div>~'+hm(total)+' in total, din care ~'+hm(lucru)+' de lucru efectiv</div><div class="muted" style="font-size:13px">'+n+' retete'+(cuptor.length?' · cuptor: '+cuptor.length+' tavi'+(cuptor.length>3?' (in '+Math.ceil(cuptor.length/3)+' ture, ~'+hm(tura)+')':' (~'+hm(tura)+')'):'')+(vase?' · '+vase+' min vase si caserole':'')+'. Din minutele scrise in retete; primele dati dureaza mai mult.</div></div>'}
 function plan(dela,pana,mod){var el=document.getElementById('plan');el.innerHTML='<div class="load">Se calculeaza...</div>';
