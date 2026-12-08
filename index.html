@@ -145,7 +145,7 @@ var H=ls('istoricGatit')||[];H.push(rec);ls('istoricGatit',H);google.script.run.
 ls('cron',{start:null,acc:0,laps:[]});crArata()}
 /* ---- istoricul timpului de gatit ---- */
 function vIstoric(){var H=ls('istoricGatit')||[];if(!H.length)return '';var ult=H.slice(-8);var mx=Math.max.apply(null,ult.map(function(r){return Math.max(r.total/60000,r.est||0)}))||1;
-var W=320,Hh=130,bw=W/ult.length;var svg='<svg viewBox="0 0 '+W+' '+(Hh+28)+'" style="width:100%;height:auto">';
+var W=320,Hh=130,bw=W/8;var svg='<svg viewBox="0 0 '+W+' '+(Hh+28)+'" style="width:100%;max-width:440px;height:auto;display:block">';
 ult.forEach(function(r,i){var m=r.total/60000,h=Math.max(2,m/mx*Hh),x=i*bw+bw*0.18,w=bw*0.64;var col=r.tip==='Sambata'?'#e0a040':'#5fbf8a';
 svg+='<rect x="'+x+'" y="'+(Hh-h)+'" width="'+w+'" height="'+h+'" rx="3" fill="'+col+'"/>';
 svg+='<text x="'+(x+w/2)+'" y="'+(Hh-h-4)+'" font-size="10" text-anchor="middle" fill="#f2f2f2">'+Math.round(m)+'</text>';
