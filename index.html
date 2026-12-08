@@ -164,11 +164,17 @@ var h='<div class="card"><h3>'+t+'</h3><div>'+esc(n)+(rest?' <span class="tag">d
 if(r)h+='<div class="muted">'+r.kcal+' kcal · '+r.p+' g proteine'+(r.portii>1?' · reteta e pentru '+r.portii+' portii':'')+'</div>';
 if(r)h+='<p><button class="btn" onclick="tog(\''+id+'\')">'+(deschis[id]?'Ascunde':'Ingrediente'+(r.tip!=='Mic dejun'?' si preparare':''))+'</button> '+(r.tip!=='Mic dejun'&&!rest?btnVoce(r):'')+'</p>'+(deschis[id]?ingr(r)+(r.tip!=='Mic dejun'&&r.mod?'<div class="mod">'+esc(r.mod)+'</div>':''):'');
 return h+'</div>'}
+function numeRetete(t){var p=String(t||'').split(', '),out=[],cur='';p.forEach(function(x){cur=cur?cur+', '+x:x;if(ret(cur)){out.push(cur);cur=''}});return out}
 function plan(dela,pana,mod){var el=document.getElementById('plan');el.innerHTML='<div class="load">Se calculeaza...</div>';
 google.script.run.withSuccessHandler(function(p){var h='';var rets={};
-p.randuri.forEach(function(r){if(r[0]&&!r[2]&&!r[3]){h+='<div class="cat">'+esc(r[0])+'</div>'}else{h+='<div class="row"><span>'+esc(r[0])+(r[1]?' <small>('+esc(r[1])+' min)</small>':'')+'<br><small>'+esc(r[4])+'</small></span><span class="q">'+esc(r[2])+' '+esc(r[3])+'</span></div>';String(r[4]).split(', ').forEach(function(x){if(x)rets[x]=1})}});
+/* imparte pe sectiuni; ce se taie si apoi se gateste apare o singura data, la gatit, cu nota "taie intai" */
+var sec=[],cur=null;p.randuri.forEach(function(r){if(r[0]&&!r[2]&&!r[3]){cur={t:r[0],k:String(r[0]).replace(/^\d+\.\s*/,'').split(' ')[0].toUpperCase(),rows:[]};sec.push(cur)}else if(cur){cur.rows.push(r)}});
+var gatit={};sec.forEach(function(s){if(/CUPTOR|FIERT|ABUR|TIGAIE/.test(s.k))s.rows.forEach(function(r){gatit[r[0]+'|'+r[4]]=1})});
+var taiate={};sec.forEach(function(s){if(s.k==='TAIAT'){s.rows=s.rows.filter(function(r){var k=r[0]+'|'+r[4];if(gatit[k]){taiate[k]=1;return false}return true})}});
+sec.forEach(function(s){if(!s.rows.length)return;var t=s.k==='TAIAT'&&Object.keys(taiate).length?String(s.t).replace(/ - .*/,' - ce mai e de taiat (crud sau pentru caserole)'):s.t;h+='<div class="cat">'+esc(t)+'</div>';
+s.rows.forEach(function(r){var k=r[0]+'|'+r[4];var nota=taiate[k]&&s.k!=='TAIAT'?' <span class="tag">taie intai</span>':'';h+='<div class="row"><span>'+esc(r[0])+(r[1]?' <small>('+esc(r[1])+' min)</small>':'')+nota+'<br><small>'+esc(r[4])+'</small></span><span class="q">'+esc(r[2])+' '+esc(r[3])+'</span></div>';numeRetete(r[4]).forEach(function(x){rets[x]=1})})});
 var nume=Object.keys(rets);
-if(nume.length){h+='<div class="cat">Retetele de facut</div>';nume.forEach(function(n){var r=ret(n);if(!r)return;h+='<div class="card"><h3>'+esc(n)+'</h3><p>'+btnVoce(r)+'</p>'+ingr(r)+(r.mod?'<div class="mod">'+esc(r.mod)+'</div>':'')+'</div>'})}
+if(nume.length){h+='<div class="cat">Retetele de facut ('+nume.length+')</div>';nume.forEach(function(n,i){var r=ret(n);if(!r)return;var id='pr'+i;h+='<div class="card"><h3 onclick="var d=this.parentNode.querySelector(\'.det\');d.style.display=d.style.display===\'none\'?\'block\':\'none\'">'+esc(n)+'</h3><p>'+btnVoce(r)+'</p><div class="det" style="display:none">'+ingr(r)+(r.mod?'<div class="mod">'+esc(r.mod)+'</div>':'')+'</div><div class="muted" style="font-size:13px">Apasa pe nume pentru ingrediente si pasi</div></div>'})}
 if(p.caserole&&p.caserole.length&&mod!=='Sambata'){h+='<div class="cat">Caserolele: unde le pui</div><div class="card">';p.caserole.forEach(function(c){h+='<div class="row"><span>'+esc(c[0])+' '+esc(c[1])+'<br><small>'+esc(c[2])+'</small></span><span class="q" style="white-space:normal;text-align:right;max-width:45%">'+esc(String(c[3]).split(' (')[0])+'</span></div>'});h+='</div>'}
 el.innerHTML=h||'<div class="muted">Nimic de gatit.</div>'}).withFailureHandler(function(e){el.innerHTML='<div class="muted">'+(navigator.onLine?esc(e.message):'Planul se calculeaza in tabel, are nevoie de internet.')+'</div>'}).appPlanGatit(K,dela,pana,mod||'')}
 /* ---- CUMPARATURI ---- */
