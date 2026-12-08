@@ -53,8 +53,14 @@ nav,.btn,.chips button,#voce .bar button,.stepper button,input[type=search],inpu
 .invata{background:#12241a;border-color:#1f3a2a}
 #stare{background:#3a2c0c;color:#ffd27a}
 #lnk{border-color:var(--line)!important}
+
+.hrow{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.hbtn{display:flex;gap:6px;align-items:center;flex-shrink:0;margin-top:2px}
+.hbtn button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:6px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+#cr.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+#pz.on{border-color:#e0a040;color:#ffd27a}
 </style></head><body>
-<header><h1 id="titlu">Dieta</h1><small id="sub"></small><div id="stare"></div></header>
+<header><div class="hrow"><div><h1 id="titlu">Dieta</h1><small id="sub"></small></div><div class="hbtn"><button id="cr" onclick="crPornit()" title="Cronometru">&#9201; <span id="crt">0:00</span></button><button id="crr" onclick="crZero()" title="Reseteaza cronometrul" style="display:none">&#8634;</button><button id="pz" onclick="if(D)pauza(!D.pauza)" title="Pune meniul pe pauza cand esti plecat">&#9208; Plecat</button></div></div><div id="stare"></div></header>
 <main id="m"><div class="load">Se incarca...</div></main>
 <div id="voce"><div class="t" id="vt"></div><div class="pas" id="vp"></div>
 <div class="bar"><button onclick="vMuta(-1)">&#8592;</button><button onclick="vCiteste()">Repeta</button><button class="full" onclick="vMuta(1)">&#8594;</button></div>
@@ -115,7 +121,17 @@ function tog(id){deschis[id]=!deschis[id];arata()}
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 function incarca(){google.script.run.withSuccessHandler(function(d){ls('cacheD',{t:Date.now(),d:d});D=d;D.azi=fz(new Date());ziSel=ziSel||(zi(d.azi)||!d.zile.length?d.azi:d.zile[0].zi);document.getElementById('sub').textContent='Faza: '+d.faza+(d.pauza?' · pe pauza':'');arata()}).withFailureHandler(function(e){if(D){arataStare();return}document.getElementById('m').innerHTML='<div class="load">Eroare: '+esc(e.message)+'</div>'}).appDate(K)}
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.t;document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});arata();window.scrollTo(0,0)}});
-var SCR={};function arata(){var m=document.getElementById('m');if(!D)return;
+
+/* ---- cronometru (merge si cu aplicatia inchisa: tine minte cand a pornit) ---- */
+function crStare(){return ls('cron')||{start:null,acc:0}}
+function crMs(c){return c.acc+(c.start?Date.now()-c.start:0)}
+function crFmt(ms){var t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+('0'+m).slice(-2):m)+':'+('0'+s).slice(-2)}
+function crArata(){var c=crStare();document.getElementById('crt').textContent=crFmt(crMs(c));document.getElementById('cr').classList.toggle('on',!!c.start);document.getElementById('crr').style.display=(c.start||c.acc)?'':'none'}
+function crPornit(){var c=crStare();if(c.start){c.acc+=Date.now()-c.start;c.start=null}else c.start=Date.now();ls('cron',c);crArata()}
+function crZero(){if(!confirm('Resetezi cronometrul?'))return;ls('cron',{start:null,acc:0});crArata()}
+setInterval(crArata,1000);
+function pzArata(){var b=document.getElementById('pz');if(!b||!D)return;b.innerHTML=D.pauza?'&#9654; Reia':'&#9208; Plecat';b.classList.toggle('on',!!D.pauza)}
+var SCR={};function arata(){var m=document.getElementById('m');if(!D)return;pzArata();
 var tv=m.dataset.tab||tab;m.querySelectorAll('.chips').forEach(function(c,i){SCR[tv+i]=c.scrollLeft});
 if(tab==='cump')m.innerHTML=vCump();else if(tab==='mic')m.innerHTML=vMic();else if(tab==='ret')m.innerHTML=vRet();else if(tab==='plan')m.innerHTML=vPlan();else m.innerHTML=vAzi();
 m.dataset.tab=tab;m.querySelectorAll('.chips').forEach(function(c,i){c.scrollLeft=SCR[tab+i]||0;var b=c.querySelector('button.on');if(!b)return;var x=b.offsetLeft-c.offsetLeft;if(x<c.scrollLeft)c.scrollLeft=x-8;else if(x+b.offsetWidth>c.scrollLeft+c.clientWidth)c.scrollLeft=x+b.offsetWidth-c.clientWidth+8})}
@@ -157,7 +173,7 @@ if(dw===2){var dela=add(a,1),pana=add(a,7);
 h+='<div class="card"><h3>Zi de gatit</h3><div class="muted">Gatesti pentru '+eti(dela)+' - '+eti(pana)+'. Ce se congeleaza gatesti de tot; pentru retetele de sambata doar pregatesti (tai, fierbi, inmoi).</div><p><button class="btn full" onclick="plan(\''+dela+'\',\''+pana+'\',\'\')">Arata ce am de facut</button></p><div id="plan"></div></div>';}
 if(dw===6){var dela=add(a,-3),pana=add(a,3);
 h+='<div class="card"><h3>Sambata: termini ce nu se congeleaza</h3><div class="muted">Pentru '+eti(a)+' - '+eti(pana)+'. Pregatirea ai facut-o marti; azi doar cuptor / tigaie.</div><p><button class="btn full" onclick="plan(\''+dela+'\',\''+pana+'\',\'Sambata\')">Arata ce am de facut</button></p><div id="plan"></div></div>';}
-if(!D.pauza)h+='<p style="text-align:center"><button class="btn" onclick="pauza(true)">Sunt plecat: pune meniul pe pauza</button></p>';
+
 return h}
 function masa(t,n,rest){if(!n)return '<div class="card"><h3>'+t+'</h3><span class="muted">-</span></div>';
 if(n==='In oras')return '<div class="card"><h3>'+t+'</h3>In oras</div>';
@@ -258,6 +274,6 @@ if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoicesc
 (function(){var c=ls('cacheD');if(c&&c.d){D=c.d;D.azi=fz(new Date());ziSel=zi(D.azi)?D.azi:(D.zile.length?D.zile[0].zi:D.azi);
 document.getElementById('sub').textContent='Faza: '+D.faza+(D.pauza?' · pe pauza':'');arata()}})();
 function vechi(){var c=ls('cacheD');return !c||Date.now()-c.t>30*60000}
-arataStare();trimiteCoada();if(vechi()||!navigator.onLine)incarca();
+crArata();arataStare();trimiteCoada();if(vechi()||!navigator.onLine)incarca();
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&navigator.onLine&&vechi())incarca()});
 </script></body></html>
