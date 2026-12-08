@@ -165,6 +165,16 @@ if(r)h+='<div class="muted">'+r.kcal+' kcal · '+r.p+' g proteine'+(r.portii>1?'
 if(r)h+='<p><button class="btn" onclick="tog(\''+id+'\')">'+(deschis[id]?'Ascunde':'Ingrediente'+(r.tip!=='Mic dejun'?' si preparare':''))+'</button> '+(r.tip!=='Mic dejun'&&!rest?btnVoce(r):'')+'</p>'+(deschis[id]?ingr(r)+(r.tip!=='Mic dejun'&&r.mod?'<div class="mod">'+esc(r.mod)+'</div>':''):'');
 return h+'</div>'}
 function numeRetete(t){var p=String(t||'').split(', '),out=[],cur='';p.forEach(function(x){cur=cur?cur+', '+x:x;if(ret(cur)){out.push(cur);cur=''}});return out}
+function timpEstimat(nume,sam,mod){var lucru=0,cuptor=[],aragaz=0,n=0;
+nume.forEach(function(x){var r=ret(x);if(!r)return;var m=String(r.mod||'');function g(re){var a=m.match(re);return a?(+a[2]?(+a[1]+ +a[2])/2:+a[1]):0}
+var prep=g(/(?:preparare|MARTI)\s+(\d+)(?:-(\d+))?\s*min/i)||15,cup=g(/cuptor\s+(\d+)(?:-(\d+))?\s*min/i),gat=g(/gatire\s+(\d+)(?:-(\d+))?\s*min/i),sb=g(/SAMBATA\s+(\d+)(?:-(\d+))?\s*min/i);
+if(mod==='Sambata'){if(!sam[x])return;n++;lucru+=Math.max(5,Math.round(prep/3));if(cup)cuptor.push(cup);else aragaz=Math.max(aragaz,gat||sb||15);return}
+n++;if(sam[x]){lucru+=Math.round(prep*2/3);return}
+lucru+=prep;if(cup)cuptor.push(cup);else aragaz=Math.max(aragaz,gat)});
+if(!n)return '';cuptor.sort(function(a,b){return b-a});var tura=0;for(var i=0;i<cuptor.length;i+=3)tura+=cuptor[i];
+var vase=mod==='Sambata'?5:20;var total=Math.max(lucru+15,tura+15,aragaz+10)+vase;
+function hm(t){t=Math.round(t/5)*5;return t>=60?Math.floor(t/60)+' h'+(t%60?' '+(t%60)+' min':''):t+' min'}
+return '<div class="card"><h3>Timp estimat</h3><div>~'+hm(total)+' in total, din care ~'+hm(lucru)+' de lucru efectiv</div><div class="muted" style="font-size:13px">'+n+' retete'+(cuptor.length?' · cuptor: '+cuptor.length+' tavi'+(cuptor.length>3?' (in '+Math.ceil(cuptor.length/3)+' ture, ~'+hm(tura)+')':' (~'+hm(tura)+')'):'')+(vase?' · '+vase+' min vase si caserole':'')+'. Din minutele scrise in retete; primele dati dureaza mai mult.</div></div>'}
 function plan(dela,pana,mod){var el=document.getElementById('plan');el.innerHTML='<div class="load">Se calculeaza...</div>';
 google.script.run.withSuccessHandler(function(p){var h='';var rets={};
 /* imparte pe sectiuni; ce se taie si apoi se gateste apare o singura data, la gatit, cu nota "taie intai" */
@@ -174,6 +184,8 @@ var taiate={};sec.forEach(function(s){if(s.k==='TAIAT'){s.rows=s.rows.filter(fun
 sec.forEach(function(s){if(!s.rows.length)return;var t=s.k==='TAIAT'&&Object.keys(taiate).length?String(s.t).replace(/ - .*/,' - ce mai e de taiat (crud sau pentru caserole)'):s.t;h+='<div class="cat">'+esc(t)+'</div>';
 s.rows.forEach(function(r){var k=r[0]+'|'+r[4];var nota=taiate[k]&&s.k!=='TAIAT'?' <span class="tag">taie intai</span>':'';h+='<div class="row"><span>'+esc(r[0])+(r[1]?' <small>('+esc(r[1])+' min)</small>':'')+nota+'<br><small>'+esc(r[4])+'</small></span><span class="q">'+esc(r[2])+' '+esc(r[3])+'</span></div>';numeRetete(r[4]).forEach(function(x){rets[x]=1})})});
 var nume=Object.keys(rets);
+var sam={};(p.caserole||[]).forEach(function(c){if(/sambata/i.test(c[3]))sam[c[2]]=1});
+h=timpEstimat(nume,sam,mod)+h;
 if(nume.length){h+='<div class="cat">Retetele de facut ('+nume.length+')</div>';nume.forEach(function(n,i){var r=ret(n);if(!r)return;var id='pr'+i;h+='<div class="card"><h3 onclick="var d=this.parentNode.querySelector(\'.det\');d.style.display=d.style.display===\'none\'?\'block\':\'none\'">'+esc(n)+'</h3><p>'+btnVoce(r)+'</p><div class="det" style="display:none">'+ingr(r)+(r.mod?'<div class="mod">'+esc(r.mod)+'</div>':'')+'</div><div class="muted" style="font-size:13px">Apasa pe nume pentru ingrediente si pasi</div></div>'})}
 if(p.caserole&&p.caserole.length&&mod!=='Sambata'){h+='<div class="cat">Caserolele: unde le pui</div><div class="card">';p.caserole.forEach(function(c){h+='<div class="row"><span>'+esc(c[0])+' '+esc(c[1])+'<br><small>'+esc(c[2])+'</small></span><span class="q" style="white-space:normal;text-align:right;max-width:45%">'+esc(String(c[3]).split(' (')[0])+'</span></div>'});h+='</div>'}
 el.innerHTML=h||'<div class="muted">Nimic de gatit.</div>'}).withFailureHandler(function(e){el.innerHTML='<div class="muted">'+(navigator.onLine?esc(e.message):'Planul se calculeaza in tabel, are nevoie de internet.')+'</div>'}).appPlanGatit(K,dela,pana,mod||'')}
