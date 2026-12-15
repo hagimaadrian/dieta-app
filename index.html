@@ -305,19 +305,20 @@ setInterval(crArata,1000);
 function pzArata(){var b=document.getElementById('pz');if(!b||!D)return;b.innerHTML=D.pauza?'Reia<br>Meniu':'Pauza<br>Meniu';b.classList.toggle('on',!!D.pauza)}
 
 /* ---- OBIECTIV (doar afisare; se schimba din tabel, foaia Obiectiv) ---- */
+function kg(v){return v===null?'-':String(Math.round(v*10)/10).replace('.',',')}
 function nr(x){var v=parseFloat(String(x||'').replace(/\s/g,'').replace(',','.'));return isNaN(v)?null:v}
 function vObiectiv(){var o=D.obiectiv;if(!o)return '<div class="card muted">Datele din foaia Obiectiv nu s-au putut citi.</div>';var d=o.date||{};
 var start=nr(d['Greutate la start (kg) - automat']),tinta=nr(d['Greutate dorita (kg)']),act=nr(d['Greutate actuala (kg)']);
 var reale=(o.plan||[]).filter(function(p){return nr(p.real)!==null||nr(p.man)!==null});var ult=reale.length?reale[reale.length-1]:null;var acum=ult?(nr(ult.man)!==null?nr(ult.man):nr(ult.real)):act;
 var pr=(start!==null&&tinta!==null&&acum!==null&&tinta!==start)?Math.max(0,Math.min(1,(acum-start)/(tinta-start))):0;
 var h='<div class="card"><h3>Obiectivul tau</h3><div class="muted">Faza activa: <b style="color:var(--ink)">'+esc(d['Faza activa']||D.faza)+'</b></div>';
-h+='<div style="display:flex;justify-content:space-between;margin-top:10px;font-variant-numeric:tabular-nums"><span>Start<br><b>'+esc(start)+' kg</b></span><span style="text-align:center">Acum<br><b style="color:var(--acc)">'+esc(acum)+' kg</b></span><span style="text-align:right">Tinta<br><b>'+esc(tinta)+' kg</b></span></div>';
+h+='<div style="display:flex;justify-content:space-between;margin-top:10px;font-variant-numeric:tabular-nums"><span>Start<br><b>'+kg(start)+' kg</b></span><span style="text-align:center">Acum<br><b style="color:var(--acc)">'+kg(acum)+' kg</b></span><span style="text-align:right">Tinta<br><b>'+kg(tinta)+' kg</b></span></div>';
 h+='<div style="height:10px;border-radius:5px;background:var(--line);margin:8px 0;overflow:hidden"><div style="height:100%;width:'+Math.round(pr*100)+'%;background:var(--acc)"></div></div>';
 h+='<div class="row"><span>Mai ai</span><span class="q">'+esc(d['Kg pana la greutatea dorita']||'-')+' kg</span></div><div class="row"><span>Data estimata</span><span class="q">'+esc(d['Data estimata']||'-')+' ('+esc(d['Saptamani estimate']||'-')+' sapt.)</span></div><div class="row"><span>Ritm estimat</span><span class="q">'+esc(d['Ritm estimat (kg/sapt)']||'-')+' kg/sapt.</span></div>'+(ult?'':'<div class="muted" style="font-size:13px;margin-top:6px">Inca nu ai cantariri in jurnal: programul incepe pe '+esc(d['Data de start']||'')+'.</div>')+'</div>';
 /* calorii */
 var azi=fz(new Date()),sapt=null;(o.plan||[]).forEach(function(p){var q=p.d.split('.');var dd=q[2]+'-'+q[1]+'-'+q[0];if(dd<=azi)sapt=p});
 h+='<div class="card"><h3>Calorii si proteine</h3><div class="row"><span>Tinta faza activa</span><span class="q"><b>'+esc(d['Tinta faza activa (kcal/zi)']||'-')+'</b> kcal/zi</span></div>'+(sapt?'<div class="row"><span>Saptamana '+esc(sapt.s)+' (de la '+esc(sapt.d)+')</span><span class="q">'+esc(sapt.kcal)+' kcal/zi</span></div>':'')+'<div class="row"><span>Mentinere (TDEE)</span><span class="q">'+esc(d['Mentinere - TDEE (kcal/zi)']||'-')+' kcal/zi</span></div><div class="row"><span>Proteine pe zi</span><span class="q">'+esc(d['Proteine tinta (g/zi, 3 mese)']||'-')+' g</span></div>';
-var T=(o.tinte||[]).filter(function(t){return !/^Faza activa/.test(t.faza)});
+var T=(o.tinte||[]).filter(function(t){return !/^Faza( activa|$)/.test(t.faza)});
 if(T.length){h+='<table style="width:100%;margin-top:8px;font-size:13px;border-collapse:collapse;font-variant-numeric:tabular-nums"><tr class="muted"><td>Faza</td><td>Kcal</td><td>Mic dejun</td><td>Pranz</td><td>Cina</td><td>P/masa</td></tr>';
 T.forEach(function(t){var on=t.faza===(d['Faza activa']||D.faza);h+='<tr style="'+(on?'color:var(--acc);font-weight:600':'')+'"><td>'+esc(t.faza)+'</td><td>'+esc(t.kcal)+'</td><td>'+esc(t.mic)+'</td><td>'+esc(t.pranz)+'</td><td>'+esc(t.cina)+'</td><td>'+esc(t.p)+' g</td></tr>'});h+='</table>'}
 h+='</div>';
