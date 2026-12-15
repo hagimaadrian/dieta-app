@@ -8,7 +8,7 @@
 header{position:sticky;top:0;background:var(--bg);padding:14px 16px 8px;z-index:2}
 h1{font-size:22px;margin:0}small,.muted{color:var(--muted)}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:3}
-nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--muted)}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:11px;color:var(--muted)}
 nav button.on{color:var(--acc);font-weight:600}
 main{padding:0 12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
@@ -76,6 +76,7 @@ nav,.btn,.chips button,#voce .bar button,.stepper button,input[type=search],inpu
 <button data-t="mic">Mic dejun</button>
 <button data-t="ret">Retete</button>
 <button data-t="plan">Plan</button>
+<button data-t="obi">Obiectiv</button>
 </nav>
 <script>
 /* --- legatura cu tabelul (Apps Script) + mod offline --- */
@@ -230,7 +231,7 @@ var UIFR=[
 ['7. DIRECT - doar le pui in caserole','7. DIRECT - à mettre tel quel dans les boîtes'],
 ['FARA CATEGORIE - seteaza in Calculator nou, coloana AB','SANS CATÉGORIE - à régler dans Calculator nou, colonne AB'],
 ['Proteina]','Protéine]'],['Ajustabil]','Ajustable]'],['[Fix]','[Fixe]'],
-['(atentie: meniul acopera doar','(attention : le menu ne couvre que'],['Lista pentru','Liste pour'],['Cauta reteta sau ingredient','Chercher une recette ou un ingrédient'],['Doar pentru','Seulement pour'],['Toate','Toutes'],['Bulk','Prise de masse'],['Cut','Sèche'],['Mentinere','Maintien'],['Pauza','Pause'],['Meniu','Menu'],['Reia','Reprendre'],['Leaga','Relier'],['Lap','Tour'],['Ziua','Jour'],['din','sur']
+['(atentie: meniul acopera doar','(attention : le menu ne couvre que'],['Lista pentru','Liste pour'],['Cauta reteta sau ingredient','Chercher une recette ou un ingrédient'],['Doar pentru','Seulement pour'],['Toate','Toutes'],['Datele din foaia Obiectiv nu s-au putut citi.','Impossible de lire la feuille Obiectiv.'],['Inca nu ai cantariri in jurnal: programul incepe pe','Pas encore de pesées : le programme commence le'],['Punctat = ce estimeaza planul; verde = media diminetilor de la cantar; portocaliu = saptamana curenta.','Pointillés = estimation du plan ; vert = moyenne des pesées du matin ; orange = semaine en cours.'],['Se schimba din tabel, foaia Obiectiv.','Se modifie dans le tableur, feuille Obiectiv.'],['Saptamani cu greutate reala','Semaines avec poids réel'],['Mentinere reala estimata','Maintien réel estimé'],['Greutatea pe saptamani','Poids par semaine'],['Calorii si proteine','Calories et protéines'],['Corectie din cantar','Correction par la balance'],['Corectie aplicata','Correction appliquée'],['Tinta faza activa','Objectif de la phase'],['Mentinere (TDEE)','Maintien (TDEE)'],['Proteine pe zi','Protéines par jour'],['Obiectivul tau','Ton objectif'],['Faza activa','Phase active'],['Data estimata','Date estimée'],['Ritm estimat','Rythme estimé'],['Saptamana','Semaine'],['Mai ai','Il reste'],['Activa','Active'],['Obiectiv','Objectif'],['Start','Départ'],['Acum','Maintenant'],['Tinta','Cible'],['sapt.','sem.'],['de la','depuis le'],['P/masa','P/repas'],['Kcal','Kcal'],['Da','Oui'],['Nu','Non'],['Bulk','Prise de masse'],['Cut','Sèche'],['Mentinere','Maintien'],['Pauza','Pause'],['Meniu','Menu'],['Reia','Reprendre'],['Leaga','Relier'],['Lap','Tour'],['Ziua','Jour'],['din','sur']
 ];
 var UIRE=UIFR.map(function(p){return [new RegExp('(^|[^A-Za-zÀ-ÿ])'+p[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^A-Za-zÀ-ÿ])','g'),p[1]]});
 function frMare(ro,fr){return (/^[A-Z]/.test(ro)&&fr)?fr.charAt(0).toUpperCase()+fr.slice(1):fr}
@@ -302,9 +303,39 @@ return h}
 
 setInterval(crArata,1000);
 function pzArata(){var b=document.getElementById('pz');if(!b||!D)return;b.innerHTML=D.pauza?'Reia<br>Meniu':'Pauza<br>Meniu';b.classList.toggle('on',!!D.pauza)}
+
+/* ---- OBIECTIV (doar afisare; se schimba din tabel, foaia Obiectiv) ---- */
+function nr(x){var v=parseFloat(String(x||'').replace(/\s/g,'').replace(',','.'));return isNaN(v)?null:v}
+function vObiectiv(){var o=D.obiectiv;if(!o)return '<div class="card muted">Datele din foaia Obiectiv nu s-au putut citi.</div>';var d=o.date||{};
+var start=nr(d['Greutate la start (kg) - automat']),tinta=nr(d['Greutate dorita (kg)']),act=nr(d['Greutate actuala (kg)']);
+var reale=(o.plan||[]).filter(function(p){return nr(p.real)!==null||nr(p.man)!==null});var ult=reale.length?reale[reale.length-1]:null;var acum=ult?(nr(ult.man)!==null?nr(ult.man):nr(ult.real)):act;
+var pr=(start!==null&&tinta!==null&&acum!==null&&tinta!==start)?Math.max(0,Math.min(1,(acum-start)/(tinta-start))):0;
+var h='<div class="card"><h3>Obiectivul tau</h3><div class="muted">Faza activa: <b style="color:var(--ink)">'+esc(d['Faza activa']||D.faza)+'</b></div>';
+h+='<div style="display:flex;justify-content:space-between;margin-top:10px;font-variant-numeric:tabular-nums"><span>Start<br><b>'+esc(start)+' kg</b></span><span style="text-align:center">Acum<br><b style="color:var(--acc)">'+esc(acum)+' kg</b></span><span style="text-align:right">Tinta<br><b>'+esc(tinta)+' kg</b></span></div>';
+h+='<div style="height:10px;border-radius:5px;background:var(--line);margin:8px 0;overflow:hidden"><div style="height:100%;width:'+Math.round(pr*100)+'%;background:var(--acc)"></div></div>';
+h+='<div class="row"><span>Mai ai</span><span class="q">'+esc(d['Kg pana la greutatea dorita']||'-')+' kg</span></div><div class="row"><span>Data estimata</span><span class="q">'+esc(d['Data estimata']||'-')+' ('+esc(d['Saptamani estimate']||'-')+' sapt.)</span></div><div class="row"><span>Ritm estimat</span><span class="q">'+esc(d['Ritm estimat (kg/sapt)']||'-')+' kg/sapt.</span></div>'+(ult?'':'<div class="muted" style="font-size:13px;margin-top:6px">Inca nu ai cantariri in jurnal: programul incepe pe '+esc(d['Data de start']||'')+'.</div>')+'</div>';
+/* calorii */
+var azi=fz(new Date()),sapt=null;(o.plan||[]).forEach(function(p){var q=p.d.split('.');var dd=q[2]+'-'+q[1]+'-'+q[0];if(dd<=azi)sapt=p});
+h+='<div class="card"><h3>Calorii si proteine</h3><div class="row"><span>Tinta faza activa</span><span class="q"><b>'+esc(d['Tinta faza activa (kcal/zi)']||'-')+'</b> kcal/zi</span></div>'+(sapt?'<div class="row"><span>Saptamana '+esc(sapt.s)+' (de la '+esc(sapt.d)+')</span><span class="q">'+esc(sapt.kcal)+' kcal/zi</span></div>':'')+'<div class="row"><span>Mentinere (TDEE)</span><span class="q">'+esc(d['Mentinere - TDEE (kcal/zi)']||'-')+' kcal/zi</span></div><div class="row"><span>Proteine pe zi</span><span class="q">'+esc(d['Proteine tinta (g/zi, 3 mese)']||'-')+' g</span></div>';
+var T=(o.tinte||[]).filter(function(t){return !/^Faza activa/.test(t.faza)});
+if(T.length){h+='<table style="width:100%;margin-top:8px;font-size:13px;border-collapse:collapse;font-variant-numeric:tabular-nums"><tr class="muted"><td>Faza</td><td>Kcal</td><td>Mic dejun</td><td>Pranz</td><td>Cina</td><td>P/masa</td></tr>';
+T.forEach(function(t){var on=t.faza===(d['Faza activa']||D.faza);h+='<tr style="'+(on?'color:var(--acc);font-weight:600':'')+'"><td>'+esc(t.faza)+'</td><td>'+esc(t.kcal)+'</td><td>'+esc(t.mic)+'</td><td>'+esc(t.pranz)+'</td><td>'+esc(t.cina)+'</td><td>'+esc(t.p)+' g</td></tr>'});h+='</table>'}
+h+='</div>';
+/* grafic greutate */
+var P=(o.plan||[]).filter(function(p){return nr(p.est)!==null});if(P.length){var vals=[];P.forEach(function(p){vals.push(nr(p.est));if(nr(p.real)!==null)vals.push(nr(p.real));if(nr(p.man)!==null)vals.push(nr(p.man))});
+var mn=Math.floor(Math.min.apply(null,vals)-0.5),mx=Math.ceil(Math.max.apply(null,vals)+0.5),W=320,Hh=140,n=P.length;function X(i){return 26+i*(W-32)/Math.max(1,n-1)}function Y(v){return 8+(mx-v)/(mx-mn)*(Hh-16)}
+var svg='<svg viewBox="0 0 '+W+' '+(Hh+18)+'" style="width:100%;max-width:440px;height:auto;display:block">';for(var g=mn;g<=mx;g++){svg+='<line x1="26" x2="'+W+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="#2c2c2e"/><text x="0" y="'+(Y(g)+3)+'" font-size="9" fill="#9a9ea6">'+g+'</text>'}
+svg+='<polyline fill="none" stroke="#9a9ea6" stroke-width="1.5" stroke-dasharray="4 3" points="'+P.map(function(p,i){return X(i)+','+Y(nr(p.est))}).join(' ')+'"/>';
+var pts=[];P.forEach(function(p,i){var v=nr(p.man)!==null?nr(p.man):nr(p.real);if(v!==null)pts.push([X(i),Y(v)])});if(pts.length){svg+='<polyline fill="none" stroke="#5fbf8a" stroke-width="2.5" points="'+pts.map(function(q){return q.join(',')}).join(' ')+'"/>';pts.forEach(function(q){svg+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="3" fill="#5fbf8a"/>'})}
+if(sapt){var si=P.indexOf(sapt);if(si>=0)svg+='<line x1="'+X(si)+'" x2="'+X(si)+'" y1="4" y2="'+Hh+'" stroke="#e0a040" stroke-width="1"/>'}
+[0,Math.floor((n-1)/2),n-1].forEach(function(i){svg+='<text x="'+X(i)+'" y="'+(Hh+14)+'" font-size="9" text-anchor="middle" fill="#9a9ea6">'+esc(P[i].d.slice(0,5))+'</text>'});svg+='</svg>';
+h+='<div class="card"><h3>Greutatea pe saptamani</h3>'+svg+'<div class="muted" style="font-size:13px">Punctat = ce estimeaza planul; verde = media diminetilor de la cantar; portocaliu = saptamana curenta.</div></div>'}
+/* corectie */
+h+='<div class="card"><h3>Corectie din cantar</h3><div class="row"><span>Activa</span><span class="q">'+esc(d['Corectie activa']||'-')+'</span></div><div class="row"><span>Saptamani cu greutate reala</span><span class="q">'+esc(d['Saptamani cu greutate reala']||'0')+'</span></div><div class="row"><span>Mentinere reala estimata</span><span class="q" style="white-space:normal;text-align:right;max-width:55%">'+esc(d['Mentinere reala estimata (kcal/zi)']||'-')+'</span></div><div class="row"><span>Corectie aplicata</span><span class="q">'+esc(d['Corectie aplicata la mentinere (kcal/zi)']||'0')+' kcal/zi</span></div></div>';
+h+='<p class="muted" style="text-align:center;font-size:13px">Se schimba din tabel, foaia Obiectiv.</p>';return h}
 var SCR={};function arata(){var m=document.getElementById('m');if(!D)return;pzArata();
 var tv=m.dataset.tab||tab;m.querySelectorAll('.chips').forEach(function(c,i){SCR[tv+i]=c.scrollLeft});
-if(tab==='cump')m.innerHTML=vCump();else if(tab==='mic')m.innerHTML=vMic();else if(tab==='ret')m.innerHTML=vRet();else if(tab==='plan')m.innerHTML=vPlan();else m.innerHTML=vAzi();
+if(tab==='cump')m.innerHTML=vCump();else if(tab==='mic')m.innerHTML=vMic();else if(tab==='ret')m.innerHTML=vRet();else if(tab==='plan')m.innerHTML=vPlan();else if(tab==='obi')m.innerHTML=vObiectiv();else m.innerHTML=vAzi();
 trDom(m);trDom(document.querySelector('header'));m.dataset.tab=tab;m.querySelectorAll('.chips').forEach(function(c,i){c.scrollLeft=SCR[tab+i]||0;var b=c.querySelector('button.on');if(!b)return;var x=b.offsetLeft-c.offsetLeft;if(x<c.scrollLeft)c.scrollLeft=x-8;else if(x+b.offsetWidth>c.scrollLeft+c.clientWidth)c.scrollLeft=x+b.offsetWidth-c.clientWidth+8})}
 /* ---- invata ---- */
 function fara(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
