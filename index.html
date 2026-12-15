@@ -230,7 +230,7 @@ var UIFR=[
 ['7. DIRECT - doar le pui in caserole','7. DIRECT - à mettre tel quel dans les boîtes'],
 ['FARA CATEGORIE - seteaza in Calculator nou, coloana AB','SANS CATÉGORIE - à régler dans Calculator nou, colonne AB'],
 ['Proteina]','Protéine]'],['Ajustabil]','Ajustable]'],['[Fix]','[Fixe]'],
-['Bulk','Prise de masse'],['Mentinere','Maintien'],['Pauza','Pause'],['Meniu','Menu'],['Reia','Reprendre'],['Leaga','Relier'],['Lap','Tour'],['Ziua','Jour'],['din','sur']
+['Cauta reteta sau ingredient','Chercher une recette ou un ingrédient'],['Doar pentru','Seulement pour'],['Toate','Toutes'],['Bulk','Prise de masse'],['Cut','Sèche'],['Mentinere','Maintien'],['Pauza','Pause'],['Meniu','Menu'],['Reia','Reprendre'],['Leaga','Relier'],['Lap','Tour'],['Ziua','Jour'],['din','sur']
 ];
 var UIRE=UIFR.map(function(p){return [new RegExp('(^|[^A-Za-zÀ-ÿ])'+p[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^A-Za-zÀ-ÿ])','g'),p[1]]});
 function frMare(ro,fr){return (/^[A-Z]/.test(ro)&&fr)?fr.charAt(0).toUpperCase()+fr.slice(1):fr}
