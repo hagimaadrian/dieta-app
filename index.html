@@ -65,7 +65,7 @@ nav,.btn,.chips button,#voce .bar button,.stepper button,input[type=search],inpu
 #pz{font-size:12px;line-height:1.15;padding:4px 10px;text-align:center}
 #pz.on{border-color:#e0a040;color:#ffd27a}
 </style></head><body>
-<header><div class="hrow"><div><h1 id="titlu">Dieta</h1><small id="sub"></small></div><div class="hbtn"><button id="cr" onclick="crPornit()" title="Cronometru">&#9201; <span id="crt">0:00</span></button><button id="crl" onclick="crLap()" title="Lap" style="display:none">Lap</button><button id="crr" onclick="crZero()" title="Reseteaza cronometrul" style="display:none">&#8634;</button><button id="pz" onclick="if(D)pauza(!D.pauza)" title="Pune meniul pe pauza cand esti plecat">Pauza<br>Meniu</button></div></div><div id="laps" style="display:none"></div><div id="stare"></div></header>
+<header><div class="hrow"><div><h1 id="titlu">Dieta</h1><small id="sub"></small></div><div class="hbtn"><button id="lg" onclick="lgSchimba()" title="Limba / Langue"><b>RO</b></button><button id="cr" onclick="crPornit()" title="Cronometru">&#9201; <span id="crt">0:00</span></button><button id="crl" onclick="crLap()" title="Lap" style="display:none">Lap</button><button id="crr" onclick="crZero()" title="Reseteaza cronometrul" style="display:none">&#8634;</button><button id="pz" onclick="if(D)pauza(!D.pauza)" title="Pune meniul pe pauza cand esti plecat">Pauza<br>Meniu</button></div></div><div id="laps" style="display:none"></div><div id="stare"></div></header>
 <main id="m"><div class="load">Se incarca...</div></main>
 <div id="voce"><div class="t" id="vt"></div><div class="pas" id="vp"></div>
 <div class="bar"><button onclick="vMuta(-1)">&#8592;</button><button onclick="vCiteste()">Repeta</button><button class="full" onclick="vMuta(1)">&#8594;</button></div>
@@ -114,6 +114,149 @@ nav,.btn,.chips button,#voce .bar button,.stepper button,input[type=search],inpu
 <script>
 var K=CFG.k,D=null,tab='azi',ziSel=null,cautare='',deschis={};
 var zileN=['Duminica','Luni','Marti','Miercuri','Joi','Vineri','Sambata'];
+/* ---- limba: RO / FR (tabelul ramane in romana; traducerea e doar in aplicatie) ---- */
+var LANG=ls('lang')||'ro',FR={};
+/* fraze din interfata (cele mai lungi primele) */
+var UIFR=[
+['Pun meniul pe pauza? Nu se mai genereaza saptamanile noi si nu se mai reface cu Camara pana il reiei.',"Mettre le menu en pause ? Les nouvelles semaines ne seront plus générées et le Garde-manger ne refera plus le menu jusqu'à la reprise."],
+['Bifeaza ce ai deja. Ce ramane nebifat comanzi de la Auchan.',"Coche ce que tu as déjà. Ce qui reste non coché, tu le commandes chez Auchan."],
+['Pentru cand esti plecat sau vrei sa alegi tu. Nu atinge meniul principal.',"Quand tu es absent ou que tu veux choisir toi-même. Ne touche pas au menu principal."],
+['Linkul nu e cel bun. Copiaza-l intreg din Ghid, randul 80.',"Le lien n'est pas bon. Copie-le en entier depuis le Guide, ligne 80."],
+['Nicio reteta nu se potriveste cu filtrele. Scoate un filtru.',"Aucune recette ne correspond aux filtres. Retire un filtre."],
+['Nu mai am alte retete diferite pentru filtrele alese.',"Je n'ai plus d'autres recettes pour ces filtres."],
+['Planul se calculeaza in tabel, are nevoie de internet.',"Le plan est calculé dans le tableur, il faut internet."],
+['. Generatorul si Camara nu mai lucreaza pana il reiei.',". Le générateur et le Garde-manger s'arrêtent jusqu'à la reprise."],
+['. Se reia singur la urmatoarea cantarire.',". Il reprend tout seul à la prochaine pesée."],
+['Automat: nu te-ai mai cantarit din','Automatique : pas de pesée depuis le'],
+['Alege ce ai in frigider. Cantitatile sunt pentru faza',"Choisis selon ce que tu as au frigo. Quantités pour la phase"],
+['Apasa pe nume pentru ingrediente si pasi','Touche le nom pour les ingrédients et les étapes'],
+['Din minutele scrise in retete; primele dati dureaza mai mult.','Calculé à partir des recettes ; les premières fois, ça prend plus de temps.'],
+['Minute pe sesiune (verde = marti, portocaliu = sambata). Linia punctata = cat estima aplicatia.','Minutes par session (vert = mardi, orange = samedi). Pointillés = estimation de l\'appli.'],
+['Pregatirea ai facut-o marti; azi doar cuptor / tigaie.','La préparation est faite mardi ; aujourd\'hui seulement four / poêle.'],
+['Ce se congeleaza gatesti de tot; pentru retetele de sambata doar pregatesti (tai, fierbi, inmoi).','Ce qui se congèle, tu le cuisines entièrement ; pour les recettes du samedi, tu prépares seulement (couper, cuire à l\'eau, faire tremper).'],
+['Sambata: termini ce nu se congeleaza','Samedi : tu termines ce qui ne se congèle pas'],
+['ce mai e de taiat (crud sau pentru caserole)','ce qui reste à couper (cru ou pour les boîtes)'],
+['Leaga aplicatia de tabel','Relier l\'appli au tableur'],
+['Telefonul nu are citire vocala aici.','Le téléphone n\'a pas de lecture vocale ici.'],
+['Fara cuptor (doar tigaie/oala)','Sans four (poêle / casserole seulement)'],
+['Ziua nu e in meniul curent.','Ce jour n\'est pas dans le menu actuel.'],
+['Caserolele: unde le pui','Les boîtes : où les ranger'],
+['Reiau si aduc meniul la zi...','Je reprends et je mets le menu à jour...'],
+['Arata ce am de facut','Montrer ce que j\'ai à faire'],
+['Retetele de facut','Recettes à faire'],
+['Timpul tau de gatit','Ton temps de cuisine'],
+['Resetezi cronometrul?','Remettre le chrono à zéro ?'],
+['in istoricul de gatit','dans l\'historique de cuisine'],
+['Meniul e pe pauza','Le menu est en pause'],
+['Mese gatite pe zi','Repas cuisinés par jour'],
+['Doar vegetariene','Végétarien seulement'],
+['Gateste cu voce','Cuisiner avec la voix'],
+['Ingrediente si preparare','Ingrédients et préparation'],
+['Nu s-a salvat bifa','La coche n\'a pas été enregistrée'],
+['modificari de trimis','modifications à envoyer'],
+['de lucru efectiv','de travail effectif'],
+['in total, din care ~','au total, dont ~'],
+['min vase si caserole','min vaisselle et boîtes'],
+['Media ultimelor','Moyenne des'],
+['reteta e pentru','recette pour'],
+['din ce ai gatit','de ce que tu as cuisiné'],
+['cel mai lung','le plus long'],
+['Pun pe pauza...','Mise en pause...'],
+['Se calculeaza...','Calcul en cours...'],
+['Se incarca...','Chargement...'],
+['Debifeaza tot','Tout décocher'],
+['Retetele alese','Recettes choisies'],
+['Plan manual','Plan manuel'],
+['Alege retetele','Choisir les recettes'],
+['Sterge planul','Effacer le plan'],
+['Timp estimat','Temps estimé'],
+['Zi de gatit','Jour de cuisine'],
+['Azi in meniu:','Aujourd\'hui au menu :'],
+['De cumparat:','À acheter :'],
+['De cumparat','À acheter'],
+['Gatesti pentru','Tu cuisines pour'],
+['Reia meniul','Reprendre le menu'],
+['Cate zile','Combien de jours'],
+['taie intai','couper d\'abord'],
+['dupa gust','selon le goût'],
+['Reincarca','Recharger'],
+['Ingrediente','Ingrédients'],
+['Garnitura','Accompagnement'],
+['Proteina','Protéine'],
+['Oricare','Peu importe'],
+['Ascunde','Masquer'],
+['Asculta','Écouter'],
+['Repeta','Répéter'],
+['Inchide','Fermer'],
+['Schimba','Changer'],
+['Salvez','J\'enregistre'],
+['retete se potrivesc','recettes correspondent'],
+['retete','recettes'],
+['g proteine','g protéines'],
+['proteine','protéines'],
+['portii','portions'],
+['estimat','estimé'],
+['ture, ~','tours, ~'],
+['tavi','plaques'],
+['cuptor','four'],
+['Offline','Hors ligne'],
+['Eroare','Erreur'],
+['pe pauza','en pause'],
+['pasul','étape'],
+['Mic dejun','Petit-déjeuner'],
+['Pranz','Déjeuner'],
+['Cina','Dîner'],
+['Desert','Dessert'],
+['In oras','Au restaurant'],
+['Cumparaturi','Courses'],
+['Retete','Recettes'],
+['Azi','Aujourd\'hui'],
+['Faza','Phase'],
+['Ziua','Jour'],
+['zile x','jours x'],
+['mese','repas'],
+['Pentru','Pour'],
+['Duminica','Dimanche'],['Sambata','Samedi'],['Vineri','Vendredi'],['Miercuri','Mercredi'],['Marti','Mardi'],['Luni','Lundi'],['Joi','Jeudi'],
+['Dum.','Dim.'],['Sâm.','Sam.'],['Vin.','Ven.'],['Mie.','Mer.'],['Lun.','Lun.'],
+['Frigider','Frigo'],['Congelator','Congélateur'],['Se termina sambata','Se termine samedi'],
+['Alta zi','Autre jour'],['Altele','Autres'],
+['1. INMUIAT - cu o seara inainte','1. TREMPAGE - la veille au soir'],
+['2. CUPTOR - porneste primul, merge singur','2. FOUR - à lancer en premier, il tourne seul'],
+['3. FIERT - pe aragaz, in paralel cu cuptorul','3. CUISSON À L\'EAU - sur le feu, en même temps que le four'],
+['4. ABUR - sita peste oala care fierbe','4. VAPEUR - panier au-dessus de la casserole qui bout'],
+['5. TAIAT - cat timp fierb si se coc celelalte','5. DÉCOUPE - pendant que le reste cuit'],
+['5. TAIAT','5. DÉCOUPE'],
+['6. TIGAIE - la final, cand ai mainile libere','6. POÊLE - à la fin, quand tu as les mains libres'],
+['7. DIRECT - doar le pui in caserole','7. DIRECT - à mettre tel quel dans les boîtes'],
+['FARA CATEGORIE - seteaza in Calculator nou, coloana AB','SANS CATÉGORIE - à régler dans Calculator nou, colonne AB'],
+['Proteina]','Protéine]'],['Ajustabil]','Ajustable]'],['[Fix]','[Fixe]'],
+['Pauza','Pause'],['Meniu','Menu'],['Reia','Reprendre'],['Leaga','Relier'],['Lap','Tour'],['Ziua','Jour'],['din','sur']
+];
+var UIRE=UIFR.map(function(p){return [new RegExp('(^|[^A-Za-zÀ-ÿ])'+p[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^A-Za-zÀ-ÿ])','g'),p[1]]});
+function frMare(ro,fr){return (/^[A-Z]/.test(ro)&&fr)?fr.charAt(0).toUpperCase()+fr.slice(1):fr}
+function trTxt(t){if(LANG!=='fr'||!t)return t;var k=t.trim();if(!k)return t;
+if(FR[k])return t.replace(k,FR[k]);
+var m=k.match(/^(.*?) - ([0-9.,]+) (g|buc\.)(.*)$/);if(m&&FR[m[1].trim()])return t.replace(k,FR[m[1].trim()]+' - '+m[2]+' '+(m[3]==='g'?'g':'pc')+trTxt(m[4]));
+if(k.indexOf(', ')>0&&window.numeRetete){var p=numeRetete(k);if(p.length&&p.join(', ')===k)return t.replace(k,p.map(function(x){return FR[x]||x}).join(', '))}
+var r=k;UIRE.forEach(function(e){r=r.replace(e[0],function(a,pre){return pre+e[1]})});return t.replace(k,r)}
+function trDom(root){if(LANG!=='fr'||!root)return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,L=[];while((n=w.nextNode()))L.push(n);
+L.forEach(function(n){if(n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName))return;var v=n.nodeValue,r=trTxt(v);if(r!==v)n.nodeValue=r});
+root.querySelectorAll&&root.querySelectorAll('[placeholder]').forEach(function(e){e.placeholder=trTxt(e.placeholder)})}
+(function(){var c=window.confirm,a=window.alert;window.confirm=function(m){return c(trTxt(String(m)))};window.alert=function(m){return a(trTxt(String(m)))}})();
+function frIncarca(){return fetch('fr-seed.json').then(function(r){return r.json()}).catch(function(){return {}}).then(function(s){FR=Object.assign({},s,ls('frMap')||{})})}
+function frNevoi(){if(!D)return [];var s={};function a(x){x=String(x||'').trim();if(x&&!FR[x]&&x.length<6000)s[x]=1}
+D.retete.forEach(function(r){a(r.nume);a(r.mod);a(r.carb);a(r.prot);String(r.ingr||'').split(' | ').forEach(function(x){var m=x.match(/^(.*?) - [0-9.,]+ (?:g|buc\.)/);a(m?m[1]:x)})});
+((D.cumparaturi||{}).lista||[]).forEach(function(x){a(x.aliment);a(x.cat)});(D.invata||[]).forEach(function(c){a(c.t);a(c.x)});
+return Object.keys(s)}
+var FRLUCRU=false;
+function frCompleteaza(){if(LANG!=='fr'||FRLUCRU||!navigator.onLine)return;var lip=frNevoi();if(!lip.length)return;FRLUCRU=true;var tot=lip.length,f=0;
+function pas(){var b=lip.splice(0,25);if(!b.length){FRLUCRU=false;arataStare();arata();return}
+google.script.run.withSuccessHandler(function(m){var loc=ls('frMap')||{};Object.keys(m||{}).forEach(function(k){var v=frMare(k,m[k]);FR[k]=v;loc[k]=v});ls('frMap',loc);f+=b.length;
+var e=document.getElementById('stare');if(e){e.style.display='block';e.textContent='Traduction... '+Math.min(f,tot)+'/'+tot}pas()}).withFailureHandler(function(){FRLUCRU=false;arataStare()}).appTraduce(K,b)}
+pas()}
+function lgArata(){var b=document.getElementById('lg');if(b)b.innerHTML=LANG==='fr'?'<b>FR</b>':'<b>RO</b>'}
+function lgSchimba(){LANG=LANG==='fr'?'ro':'fr';ls('lang',LANG);location.reload()}
+
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function dz(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
 function fz(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -124,7 +267,7 @@ function ret(n){var i=idx(n);return i<0?null:D.retete[i]}
 function ingr(r){return r.ingr?'<ul class="ing">'+r.ingr.split(' | ').map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>':''}
 function tog(id){deschis[id]=!deschis[id];arata()}
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-function incarca(){google.script.run.withSuccessHandler(function(d){ls('cacheD',{t:Date.now(),d:d});D=d;D.azi=fz(new Date());ziSel=ziSel||(zi(d.azi)||!d.zile.length?d.azi:d.zile[0].zi);document.getElementById('sub').textContent='Faza: '+d.faza+(d.pauza?' · pe pauza':'');arata()}).withFailureHandler(function(e){if(D){arataStare();return}document.getElementById('m').innerHTML='<div class="load">Eroare: '+esc(e.message)+'</div>'}).appDate(K)}
+function incarca(){google.script.run.withSuccessHandler(function(d){ls('cacheD',{t:Date.now(),d:d});D=d;setTimeout(frCompleteaza,500);D.azi=fz(new Date());ziSel=ziSel||(zi(d.azi)||!d.zile.length?d.azi:d.zile[0].zi);document.getElementById('sub').textContent='Faza: '+d.faza+(d.pauza?' · pe pauza':'');arata()}).withFailureHandler(function(e){if(D){arataStare();return}document.getElementById('m').innerHTML='<div class="load">Eroare: '+esc(e.message)+'</div>'}).appDate(K)}
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){tab=b.dataset.t;document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});arata();window.scrollTo(0,0)}});
 
 /* ---- cronometru (merge si cu aplicatia inchisa: tine minte cand a pornit) ---- */
@@ -162,23 +305,23 @@ function pzArata(){var b=document.getElementById('pz');if(!b||!D)return;b.innerH
 var SCR={};function arata(){var m=document.getElementById('m');if(!D)return;pzArata();
 var tv=m.dataset.tab||tab;m.querySelectorAll('.chips').forEach(function(c,i){SCR[tv+i]=c.scrollLeft});
 if(tab==='cump')m.innerHTML=vCump();else if(tab==='mic')m.innerHTML=vMic();else if(tab==='ret')m.innerHTML=vRet();else if(tab==='plan')m.innerHTML=vPlan();else m.innerHTML=vAzi();
-m.dataset.tab=tab;m.querySelectorAll('.chips').forEach(function(c,i){c.scrollLeft=SCR[tab+i]||0;var b=c.querySelector('button.on');if(!b)return;var x=b.offsetLeft-c.offsetLeft;if(x<c.scrollLeft)c.scrollLeft=x-8;else if(x+b.offsetWidth>c.scrollLeft+c.clientWidth)c.scrollLeft=x+b.offsetWidth-c.clientWidth+8})}
+trDom(m);trDom(document.querySelector('header'));m.dataset.tab=tab;m.querySelectorAll('.chips').forEach(function(c,i){c.scrollLeft=SCR[tab+i]||0;var b=c.querySelector('button.on');if(!b)return;var x=b.offsetLeft-c.offsetLeft;if(x<c.scrollLeft)c.scrollLeft=x-8;else if(x+b.offsetWidth>c.scrollLeft+c.clientWidth)c.scrollLeft=x+b.offsetWidth-c.clientWidth+8})}
 /* ---- invata ---- */
 function fara(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
-function card(r,sare){if(!r||!D.invata)return null;var t=fara(r.nume+' '+r.ingr+' '+r.mod);var p=D.invata.filter(function(c){return c.k.some(function(k){return k&&t.indexOf(k)>-1})});
+function card(r,sare){if(!r||!D.invata)return null;var t=fara(r.nume+' '+(FR[r.nume]||'')+' '+r.ingr+' '+r.mod);var p=D.invata.filter(function(c){return c.k.some(function(k){return k&&t.indexOf(k)>-1})});
 if(!p.length)return null;var d=dz(D.azi);var n=Math.floor(d.getTime()/86400000)+(sare||0);return p[n%p.length]}
-function vCard(c){if(!c)return '';var i=D.invata.indexOf(c);return '<div class="card invata"><h3>'+esc(c.t)+'</h3><div>'+esc(c.x)+'</div><p><button class="btn" onclick="spune(D.invata['+i+'].t+\'. \'+D.invata['+i+'].x)">Asculta</button></p></div>'}
+function vCard(c){if(!c)return '';var i=D.invata.indexOf(c);return '<div class="card invata"><h3>'+esc(c.t)+'</h3><div>'+esc(c.x)+'</div><p><button class="btn" onclick="spune(trTxt(D.invata['+i+'].t)+\'. \'+trTxt(D.invata['+i+'].x))">Asculta</button></p></div>'}
 /* ---- voce ---- */
 var VS=[],VI=0,VT='',WL=null;
-function voceRo(){var v=window.speechSynthesis?speechSynthesis.getVoices():[];for(var i=0;i<v.length;i++)if(/^ro/i.test(v[i].lang))return v[i];return null}
-function spune(t){if(!window.speechSynthesis){alert('Telefonul nu are citire vocala aici.');return}speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='ro-RO';var v=voceRo();if(v)u.voice=v;u.rate=0.95;speechSynthesis.speak(u)}
+function voceRo(){var v=window.speechSynthesis?speechSynthesis.getVoices():[];var re=LANG==='fr'?/^fr/i:/^ro/i;for(var i=0;i<v.length;i++)if(re.test(v[i].lang))return v[i];return null}
+function spune(t){if(!window.speechSynthesis){alert('Telefonul nu are citire vocala aici.');return}speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang=LANG==='fr'?'fr-FR':'ro-RO';var v=voceRo();if(v)u.voice=v;u.rate=0.95;speechSynthesis.speak(u)}
 function pasi(r){var l=String(r.mod||'').split('\n').map(function(x){return x.trim()}).filter(String);var s=[];var cur='';
 l.forEach(function(x){if(/^MOD DE PREPARARE/i.test(x)||/^Cantitatile le iei/i.test(x))return;if(/^(\d+\.|LA FINAL|SAMBATA|MARTI|LUNI|VARIANTA|PASTRARE|TRANSPORT|INLOCUITOR|SOS|CONDIMENTE|PENTRU|AJUSTARI|SURSA|\*)/i.test(x)){if(cur)s.push(cur);cur=x}else cur=cur?cur+'\n'+x:x});if(cur)s.push(cur);
 s=s.filter(function(x){return !/^(AJUSTARI|SURSA|CONDIMENTE SI ALTELE|\*)/i.test(x)});
 var ing=r.ingr?r.ingr.split(' | ').join('\n'):'';return (ing?['Ingrediente:\n'+ing]:[]).concat(s)}
-function gateste(i){var r=D.retete[i];VS=pasi(r);VI=0;VT=r.nume;document.getElementById('voce').style.display='flex';try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){WL=w}).catch(function(){})}catch(e){}vArata();vCiteste()}
-function vArata(){document.getElementById('vt').textContent=VT+' · pasul '+(VI+1)+' din '+VS.length;document.getElementById('vp').textContent=VS[VI]||''}
-function vCiteste(){spune((VS[VI]||'').replace(/^\d+\.\s*/,'').replace(/ C\b/g,' grade').replace(/(\d+)-(\d+) min/g,'$1 - $2 minute').replace(/ min\b/g,' minute').replace(/ g\b/g,' grame'))}
+function gateste(i){var r=D.retete[i];VS=pasi(LANG==='fr'?{mod:FR[String(r.mod).trim()]||r.mod}:r);VI=0;VT=LANG==='fr'?(FR[r.nume]||r.nume):r.nume;document.getElementById('voce').style.display='flex';try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(w){WL=w}).catch(function(){})}catch(e){}vArata();vCiteste()}
+function vArata(){document.getElementById('vt').textContent=VT+(LANG==='fr'?' · étape '+(VI+1)+' sur ':' · pasul '+(VI+1)+' din ')+VS.length;document.getElementById('vp').textContent=VS[VI]||''}
+function vCiteste(){if(LANG==='fr'){spune((VS[VI]||'').replace(/^\d+\.\s*/,'').replace(/(\d+)-(\d+) min/g,'$1 à $2 minutes').replace(/ min\b/g,' minutes'));return}spune((VS[VI]||'').replace(/^\d+\.\s*/,'').replace(/ C\b/g,' grade').replace(/(\d+)-(\d+) min/g,'$1 - $2 minute').replace(/ min\b/g,' minute').replace(/ g\b/g,' grame'))}
 function vMuta(n){VI=Math.max(0,Math.min(VS.length-1,VI+n));vArata();vCiteste()}
 function vInchide(){if(window.speechSynthesis)speechSynthesis.cancel();document.getElementById('voce').style.display='none';try{if(WL)WL.release()}catch(e){}WL=null}
 function btnVoce(r){var i=idx(r.nume);return i<0?'':'<button class="btn full" onclick="gateste('+i+')">Gateste cu voce</button> '}
@@ -235,7 +378,7 @@ var sam={};(p.caserole||[]).forEach(function(c){if(/sambata/i.test(c[3]))sam[c[2
 h=timpEstimat(nume,sam,mod)+h;
 if(nume.length){h+='<div class="cat">Retetele de facut ('+nume.length+')</div>';nume.forEach(function(n,i){var r=ret(n);if(!r)return;var id='pr'+i;h+='<div class="card"><h3 onclick="var d=this.parentNode.querySelector(\'.det\');d.style.display=d.style.display===\'none\'?\'block\':\'none\'">'+esc(n)+'</h3><p>'+btnVoce(r)+'</p><div class="det" style="display:none">'+ingr(r)+(r.mod?'<div class="mod">'+esc(r.mod)+'</div>':'')+'</div><div class="muted" style="font-size:13px">Apasa pe nume pentru ingrediente si pasi</div></div>'})}
 if(p.caserole&&p.caserole.length&&mod!=='Sambata'){h+='<div class="cat">Caserolele: unde le pui</div><div class="card">';p.caserole.forEach(function(c){h+='<div class="row"><span>'+esc(c[0])+' '+esc(c[1])+'<br><small>'+esc(c[2])+'</small></span><span class="q" style="white-space:normal;text-align:right;max-width:45%">'+esc(String(c[3]).split(' (')[0])+'</span></div>'});h+='</div>'}
-el.innerHTML=h||'<div class="muted">Nimic de gatit.</div>'}).withFailureHandler(function(e){el.innerHTML='<div class="muted">'+(navigator.onLine?esc(e.message):'Planul se calculeaza in tabel, are nevoie de internet.')+'</div>'}).appPlanGatit(K,dela,pana,mod||'')}
+el.innerHTML=h||'<div class="muted">Nimic de gatit.</div>';trDom(el)}).withFailureHandler(function(e){el.innerHTML='<div class="muted">'+(navigator.onLine?esc(e.message):'Planul se calculeaza in tabel, are nevoie de internet.')+'</div>'}).appPlanGatit(K,dela,pana,mod||'')}
 /* ---- CUMPARATURI ---- */
 function vCump(){var c=D.cumparaturi;var h='<div class="card"><div>'+esc(c.titlu)+'</div><div class="muted">Bifeaza ce ai deja. Ce ramane nebifat comanzi de la Auchan.</div><p><button class="btn" onclick="debif()">Debifeaza tot</button> <button class="btn" onclick="incarca()">Reincarca</button></p></div>';
 var nebif=c.lista.filter(function(x){return !x.am}).length;h+='<div class="cat">De cumparat: '+nebif+' din '+c.lista.length+'</div><div class="card">';
@@ -252,7 +395,7 @@ return h}
 function alegM(i){var n=D.retete[i].nume;var z=zi(D.azi);if(z)z.mic=n;arata();google.script.run.withSuccessHandler(function(r){if(r!=='ok')alert(r)}).appAlegeMicDejun(K,D.azi,n)}
 /* ---- RETETE ---- */
 function vRet(){var h='<input type="search" placeholder="Cauta reteta sau ingredient" value="'+esc(cautare)+'" oninput="cautare=this.value;var p=this.selectionStart;arata();var e=document.querySelector(\'input[type=search]\');e.focus();e.setSelectionRange(p,p)">';
-var q=fara(cautare);var l=[];D.retete.forEach(function(r,i){if(r.tip!=='Mic dejun'&&(!q||fara(r.nume+' '+r.ingr).indexOf(q)>-1))l.push(i)});
+var q=fara(cautare);var l=[];D.retete.forEach(function(r,i){if(r.tip!=='Mic dejun'&&(!q||fara(r.nume+' '+(FR[r.nume]||'')+' '+r.ingr).indexOf(q)>-1))l.push(i)});
 h+='<div class="cat">'+l.length+' retete</div>';
 l.forEach(function(i){var r=D.retete[i];var id='r'+i;var ok=r.status==='OK';
 h+='<div class="card"><h3 onclick="tog(\''+id+'\')">'+esc(r.nume)+'</h3><div class="muted">'+r.kcal+' kcal · '+r.p+' g P · '+r.portii+' portii'+(ok?'':' · <span class="tag">'+esc(r.status)+'</span>')+'</div>'+(deschis[id]?'<p>'+btnVoce(r)+'</p>'+ingr(r)+(r.mod?'<div class="mod">'+esc(r.mod)+'</div>':'')+vCard(card(r,i)):'')+'</div>'});
@@ -303,6 +446,6 @@ if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoicesc
 (function(){var c=ls('cacheD');if(c&&c.d){D=c.d;D.azi=fz(new Date());ziSel=zi(D.azi)?D.azi:(D.zile.length?D.zile[0].zi:D.azi);
 document.getElementById('sub').textContent='Faza: '+D.faza+(D.pauza?' · pe pauza':'');arata()}})();
 function vechi(){var c=ls('cacheD');return !c||Date.now()-c.t>30*60000}
-crArata();arataStare();trimiteCoada();if(vechi()||!navigator.onLine)incarca();
+crArata();arataStare();trimiteCoada();lgArata();if(vechi()||!navigator.onLine)incarca();if(LANG==='fr')frIncarca().then(function(){trDom(document.querySelector('nav'));arata();frCompleteaza()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&navigator.onLine&&vechi())incarca()});
 </script></body></html>
