@@ -230,7 +230,7 @@ var UIFR=[
 ['7. DIRECT - doar le pui in caserole','7. DIRECT - à mettre tel quel dans les boîtes'],
 ['FARA CATEGORIE - seteaza in Calculator nou, coloana AB','SANS CATÉGORIE - à régler dans Calculator nou, colonne AB'],
 ['Proteina]','Protéine]'],['Ajustabil]','Ajustable]'],['[Fix]','[Fixe]'],
-['Pauza','Pause'],['Meniu','Menu'],['Reia','Reprendre'],['Leaga','Relier'],['Lap','Tour'],['Ziua','Jour'],['din','sur']
+['Bulk','Prise de masse'],['Mentinere','Maintien'],['Pauza','Pause'],['Meniu','Menu'],['Reia','Reprendre'],['Leaga','Relier'],['Lap','Tour'],['Ziua','Jour'],['din','sur']
 ];
 var UIRE=UIFR.map(function(p){return [new RegExp('(^|[^A-Za-zÀ-ÿ])'+p[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^A-Za-zÀ-ÿ])','g'),p[1]]});
 function frMare(ro,fr){return (/^[A-Z]/.test(ro)&&fr)?fr.charAt(0).toUpperCase()+fr.slice(1):fr}
@@ -249,7 +249,7 @@ D.retete.forEach(function(r){a(r.nume);a(r.mod);a(r.carb);a(r.prot);String(r.ing
 ((D.cumparaturi||{}).lista||[]).forEach(function(x){a(x.aliment);a(x.cat)});(D.invata||[]).forEach(function(c){a(c.t);a(c.x)});
 return Object.keys(s)}
 var FRLUCRU=false;
-function frCompleteaza(){if(LANG!=='fr'||FRLUCRU||!navigator.onLine)return;var lip=frNevoi();if(!lip.length)return;FRLUCRU=true;var tot=lip.length,f=0;
+function frCompleteaza(){if(LANG!=='fr'||FRLUCRU||!navigator.onLine)return;var lip=frNevoi();var sy=ls('frSync')||0;if(Date.now()-sy>86400000){ls('frSync',Date.now());Object.keys(ls('frMap')||{}).forEach(function(k){if(lip.indexOf(k)<0)lip.push(k)})}if(!lip.length)return;FRLUCRU=true;var tot=lip.length,f=0;
 function pas(){var b=lip.splice(0,25);if(!b.length){FRLUCRU=false;arataStare();arata();return}
 google.script.run.withSuccessHandler(function(m){var loc=ls('frMap')||{};Object.keys(m||{}).forEach(function(k){var v=frMare(k,m[k]);FR[k]=v;loc[k]=v});ls('frMap',loc);f+=b.length;
 var e=document.getElementById('stare');if(e){e.style.display='block';e.textContent='Traduction... '+Math.min(f,tot)+'/'+tot}pas()}).withFailureHandler(function(){FRLUCRU=false;arataStare()}).appTraduce(K,b)}
